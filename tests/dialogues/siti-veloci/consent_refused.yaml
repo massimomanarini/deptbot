@@ -1,0 +1,13 @@
+config: configs/siti-veloci.yaml
+title: Without consent the lead is not sent
+turns:
+  - user: "chiamatemi"
+  - user: "Mario"
+  - user: "Rossi"
+  - user: "3331234567"
+  - user: "mario@example.com"
+  - user: "no"
+    expect:
+      department: null
+      reply_contains: ["non invio nulla"]
+      sent: {lead: []}

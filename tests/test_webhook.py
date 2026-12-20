@@ -152,3 +152,12 @@ def test_failure_log_has_no_personal_data(server, caplog):
     output(url=server.url, retries=0).send(RECORD, CTX)
     assert "output=lead" in caplog.text
     assert "anna" not in caplog.text.lower()
+
+
+def test_whole_url_from_environment(server, monkeypatch):
+    monkeypatch.setenv("LEAD_URL", server.url)
+    assert output(url="${LEAD_URL}").send(RECORD, CTX).ok
+    monkeypatch.setenv("LEAD_URL", "not a url")
+    result = output(url="${LEAD_URL}").send(RECORD, CTX)
+    assert not result.ok and "LEAD_URL" in result.error
+    assert len(server.requests) == 1

@@ -1,0 +1,13 @@
+config: configs/siti-veloci.yaml
+title: '"annulla" in the middle of the form sends nothing and goes back to the FAQ'
+turns:
+  - user: "voglio essere ricontattato"
+  - user: "Mario"
+  - user: "annulla"
+    expect:
+      department: null
+      sent: {lead: []}
+  - user: "quanto costa un sito?"
+    expect:
+      department: faq
+      reply_contains: ["299"]

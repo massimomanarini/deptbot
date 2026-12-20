@@ -80,8 +80,9 @@ class WebhookOutput:
         @field_validator("url")
         @classmethod
         def _http_url(cls, v: str) -> str:
-            if not v.startswith(("https://", "http://")):
-                raise ValueError("must start with https:// or http://")
+            if not v.startswith(("https://", "http://", "${")):
+                raise ValueError("must start with https:// or http://, "
+                                 "or be an environment variable such as ${LEAD_URL}")
             return v
 
     # pause before retry n (seconds); tests set it to 0
@@ -94,7 +95,8 @@ class WebhookOutput:
         try:
             request = self._request(record)
         except MissingSecret as e:
-            return self._fail(context, f"environment variable {e.args[0]} is not set")
+            return self._fail(context, f"environment variable {e.args[0]} is not set "
+                                       "or not valid")
 
         error = ""
         for attempt in range(self.options.retries + 1):
@@ -122,6 +124,8 @@ class WebhookOutput:
         else:
             params = {k: expand_env(render(v, record)) for k, v in o.params.items()}
         url = expand_env(o.url)
+        if not url.startswith(("https://", "http://")):
+            raise MissingSecret(f"{o.url} (not an http or https address)")
         headers = {k: expand_env(v) for k, v in o.headers.items()}
         headers.setdefault("User-Agent", USER_AGENT)
 

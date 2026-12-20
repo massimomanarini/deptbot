@@ -1,0 +1,101 @@
+# Example tenant for the pilot (roadmap step P.3).
+# ESEMPIO CON DATI INVENTATI: un'agenzia che vende siti statici HTML/CSS.
+# Prezzi e tempi forniti dal project owner come esempio; le differenze fra i
+# pacchetti sono inventate. Nessun dato reale di clienti.
+version: 1
+tenant: siti-veloci
+welcome: >-
+  Ciao! Sono l'assistente di Siti Veloci (esempio). Posso dirti prezzi,
+  caratteristiche e tempi dei nostri siti, oppure farti ricontattare.
+low_confidence_reply: >-
+  Non sono sicuro di aver capito. Posso parlarti di prezzi, pacchetti, tempi
+  di consegna e hosting, oppure raccogliere il tuo contatto.
+out_of_scope_reply: >-
+  Su questo non so risponderti. Se vuoi, lasciami il tuo contatto e ti
+  richiamiamo noi: scrivi "voglio essere ricontattato".
+exit_phrases: ["menu", "torna al menu", "annulla", "esci"]
+exit_reply: "Va bene, lasciamo stare. Dimmi pure se hai altre domande."
+components:
+  llm: default
+
+# --- Aggancio: dove vanno i contatti raccolti --------------------------------
+# L'indirizzo è in una variabile d'ambiente, non qui. Per una prova in locale:
+#   python examples/webhook_receiver.py   (riceve e stampa i contatti)
+#   export LEAD_WEBHOOK_URL=http://127.0.0.1:8787/lead
+outputs:
+  lead:
+    type: webhook
+    options:
+      url: "${LEAD_WEBHOOK_URL}"
+      method: POST
+      body: json
+      params:
+        nome: "{nome}"
+        cognome: "{cognome}"
+        telefono: "{telefono}"
+        email: "{email}"
+        origine: "chatbot"
+        inviato_il: "{submitted_at}"
+        consenso_il: "{consent_at}"
+      timeout_seconds: 5
+      retries: 2
+
+departments:
+  # --- FAQ: domande e risposte ---------------------------------------------
+  - id: faq
+    handler: faq
+    description: "Domande su prezzi, pacchetti, caratteristiche, tempi di consegna e hosting dei siti"
+    examples:
+      - "quanto costa un sito?"
+      - "che differenza c'è tra Bronze, Silver e Gold?"
+      - "in quanto tempo è pronto?"
+      - "l'hosting è compreso?"
+    options:
+      faq:
+        - ["quanto costa prezzo prezzi listino",
+           "Abbiamo tre pacchetti: Bronze a 299 €, Silver a 399 € e Gold a 599 €. Il prezzo è una tantum; l'hosting è a parte."]
+        - ["bronze",
+           "Bronze (299 €): sito di una pagina con fino a 5 sezioni, responsive, modulo contatti, SEO di base, 1 giro di modifiche. (Esempio)"]
+        - ["silver",
+           "Silver (399 €): fino a 5 pagine, mappa e link ai social, SEO di base su ogni pagina, 2 giri di modifiche. (Esempio)"]
+        - ["gold",
+           "Gold (599 €): fino a 10 pagine, sezione news, SEO avanzata, sito in due lingue, 3 giri di modifiche. (Esempio)"]
+        - ["differenza differenze pacchetti pacchetto confronto",
+           "In breve: Bronze (299 €) è una pagina sola, Silver (399 €) fino a 5 pagine, Gold (599 €) fino a 10 pagine con news, SEO avanzata e due lingue. Chiedimi di uno dei tre per i dettagli."]
+        - ["tempo tempi consegna pronto quando giorni ore",
+           "Il sito è pronto in 48 ore da quando riceviamo testi e immagini."]
+        - ["hosting dominio server",
+           "L'hosting non è compreso nel prezzo: possiamo consigliartene uno o pubblicare il sito sul tuo."]
+        - ["caratteristiche tecnologia veloce leggero wordpress html css",
+           "Sono siti in HTML e CSS, senza CMS: leggerissimi, velocissimi da caricare e con pochissima manutenzione."]
+
+  # --- Raccolta dati: il contatto (lead) ------------------------------------
+  - id: contatto
+    handler: form
+    description: "L'utente vuole lasciare i suoi dati per essere ricontattato, chiedere un preventivo o ordinare un sito"
+    examples:
+      - "voglio essere ricontattato"
+      - "vorrei un preventivo"
+      - "voglio ordinare il pacchetto silver"
+      - "lascio il mio numero"
+      - "chiamatemi"
+    sticky: true
+    options:
+      intro: "Volentieri! Mi servono pochi dati per farti ricontattare."
+      extract: llm
+      fields:
+        - {name: nome, label: Nome, ask: "Come ti chiami?"}
+        - {name: cognome, label: Cognome, ask: "E il cognome?"}
+        - {name: telefono, label: Telefono, type: phone, ask: "A che numero possiamo chiamarti?"}
+        - {name: email, label: Email, type: email, ask: "E la tua email?"}
+      consent:
+        ask: >-
+          Acconsenti a essere ricontattato da Siti Veloci usando questi dati?
+          Li usiamo solo per risponderti (informativa: https://example.com/privacy). Rispondi sì o no.
+        refused: "Va bene, non invio nulla. Se hai altre domande sono qui."
+      confirm: "Ecco il riepilogo:\n{summary}\nPosso inviarlo? (sì/no)"
+      submit_to: lead
+      done: "Grazie {nome}! Ti ricontatteremo al più presto."
+      failed: >-
+        Mi dispiace, non sono riuscito a inviare la richiesta. Puoi scriverci
+        a info@example.com.

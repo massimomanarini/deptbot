@@ -45,7 +45,7 @@ keep their numbers; the milestones say in which order they are worked.
 
 ADR 0009, plus the minimum of ADR 0001 and ADR 0008. Steps P.1 to P.6 are
 generic framework code. The pilot tenant is built in this repository with
-invented data from the project owner (`configs/agenzia-demo.yaml`); secrets
+invented data from the project owner (`configs/siti-veloci.yaml`); secrets
 live only in environment variables.
 
 Deferred until after the pilot, because the pilot does not need them: 2.2
@@ -77,12 +77,14 @@ proposed by the model is not kept, fields given in the first message.
 
 ### P.3 Example tenant: web agency FAQ plus lead
 
-`configs/agenzia-demo.yaml` (invented contents): FAQ on price, features and
+`configs/siti-veloci.yaml` (invented contents): FAQ on price, features and
 delivery times, a `contatto` form department, a webhook output. The keyword
 mock learns to triage any tenant from the departments' `examples`, so the
 tenant is testable without a real LLM.
-Dialogues: `agenzia-demo/faq_price`, `agenzia-demo/faq_then_lead`,
-`agenzia-demo/lead_from_first_message`, `agenzia-demo/lead_cancelled`.
+Dialogues: `siti-veloci/faq_price`, `siti-veloci/faq_then_lead`,
+`siti-veloci/lead_from_first_message`, `siti-veloci/lead_cancelled`.
+`examples/webhook_receiver.py` prints what the webhook receives, for local
+trials.
 
 ### P.4 Real LLM provider in the EU — vendor is Q1
 
