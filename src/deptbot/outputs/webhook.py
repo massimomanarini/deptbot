@@ -29,7 +29,6 @@ import json
 import logging
 import os
 import re
-import string
 import time
 import urllib.error
 import urllib.parse
@@ -41,6 +40,7 @@ from pydantic import Field, field_validator
 from deptbot.config import HandlerOptions
 from deptbot.ports import OutputContext, OutputResult
 from deptbot.registry import register
+from deptbot.text import render
 
 log = logging.getLogger("deptbot.outputs.webhook")
 
@@ -50,18 +50,6 @@ USER_AGENT = "deptbot-webhook/1"
 
 class MissingSecret(Exception):
     pass
-
-
-class _Blank(dict):
-    """Template mapping: unknown or empty fields become ''."""
-
-    def __missing__(self, key: str) -> str:
-        return ""
-
-
-def render(template: str, record: dict[str, Any]) -> str:
-    values = _Blank({k: "" if v is None else v for k, v in record.items()})
-    return string.Formatter().vformat(template, (), values)
 
 
 def expand_env(text: str) -> str:

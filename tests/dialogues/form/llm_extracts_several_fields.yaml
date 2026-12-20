@@ -1,0 +1,16 @@
+config: tests/configs/form.yaml
+title: With extract llm one message can fill several fields, the opening one included
+turns:
+  - user: "vorrei un preventivo, scrivete a anna@example.com"
+    expect:
+      department: contatto_llm
+      reply_contains: ["Come ti chiami?"]
+      reply_not_contains: ["email"]
+  - user: "mi chiamo Anna"
+    expect:
+      reply_contains: ["nome: Anna", "email: anna@example.com"]
+  - user: "sì"
+    expect:
+      department: null
+      reply_contains: ["Grazie Anna!"]
+      sent: {lead: [{nome: "Anna", email: "anna@example.com", consent_text: ""}]}

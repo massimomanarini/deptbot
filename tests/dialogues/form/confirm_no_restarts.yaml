@@ -1,0 +1,20 @@
+config: tests/configs/form.yaml
+title: Answering no at the summary asks the questions again
+turns:
+  - user: "voglio essere ricontattato"
+  - user: "Anna"
+  - user: "anna@example.com"
+  - user: "salta"
+  - user: "sì"
+  - user: "no"
+    expect:
+      department: contatto
+      reply_contains: ["Come ti chiami?"]
+      sent: {lead: []}
+  - user: "Bruno"
+  - user: "bruno@example.com"
+  - user: "salta"
+  - user: "sì"
+  - user: "sì"
+    expect:
+      sent: {lead: [{nome: "Bruno", email: "bruno@example.com"}]}

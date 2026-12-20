@@ -1,0 +1,12 @@
+config: tests/configs/form.yaml
+title: An invalid email is refused and the question is asked again
+turns:
+  - user: "voglio essere ricontattato"
+  - user: "Anna"
+  - user: "anna at example"
+    expect:
+      department: contatto
+      reply_contains: ["non sembra valido", "Qual è la tua email?"]
+  - user: "anna@example.com"
+    expect:
+      reply_contains: ["telefono"]

@@ -1,0 +1,12 @@
+config: tests/configs/form.yaml
+title: Without a clear yes to consent nothing is sent and the form ends
+turns:
+  - user: "voglio essere ricontattato"
+  - user: "Anna"
+  - user: "anna@example.com"
+  - user: "salta"
+  - user: "preferisco di no"
+    expect:
+      department: null
+      reply_contains: ["non invio nulla"]
+      sent: {lead: []}

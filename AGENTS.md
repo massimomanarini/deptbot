@@ -9,12 +9,17 @@ Guidance for AI coding agents (Claude Code, Cursor, etc.) working on deptbot.
   - `registry.py` — component registry. New implementations go in plug-ins,
     registered with `@register(port, name)`, never hard-imported by the core.
   - `session.py`, `orchestrator.py` — session state machine, triage and routing.
-  - `handlers/` — built-in department handlers (faq, rag, custom).
+  - `handlers/` — built-in department handlers (faq, rag, custom, form).
+    `form` collects fields, asks consent and confirmation, and sends the
+    record to an output; the model may only propose field values, the code
+    validates them (ADR 0009).
   - `outputs/` — built-in output connectors (webhook): where collected data
     is sent. Declared in the tenant's `outputs:` section, built with
     `outputs.build_output(config, name)`; secrets as `${ENV_VAR}`, never in
     the YAML (ADR 0009).
-  - `defaults.py` — mock LLM + in-memory store (used by tests and demo).
+  - `defaults.py` — mock LLM, in-memory store and `memory` output (used by
+    tests and demo). The mock triages the demo tenant by keyword and any
+    other tenant by the departments' `description` and `examples`.
 - `configs/` — one YAML per tenant. Per-client behavior belongs HERE or in
   a plug-in, never in core code.
 - `tests/` — `pytest`, after `pip install -e ".[dev]"`. Conversation tests are

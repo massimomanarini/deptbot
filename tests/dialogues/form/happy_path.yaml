@@ -1,0 +1,31 @@
+config: tests/configs/form.yaml
+title: A contact form collects the fields, asks consent and confirmation, then sends
+turns:
+  - user: "voglio essere ricontattato"
+    expect:
+      department: contatto
+      sticky: true
+      reply_contains: ["Volentieri!", "Come ti chiami?"]
+  - user: "Anna Rossi"
+    expect:
+      reply_contains: ["email"]
+  - user: "Anna@Example.com"
+    expect:
+      reply_contains: ["telefono"]
+  - user: "+39 333 123 4567"
+    expect:
+      reply_contains: ["Acconsenti"]
+      sent: {lead: []}
+  - user: "sì"
+    expect:
+      reply_contains: ["Nome: Anna Rossi", "Email: anna@example.com", "Telefono: +393331234567", "Invio?"]
+      sent: {lead: []}
+  - user: "si"
+    expect:
+      department: null
+      reply_contains: ["Grazie Anna Rossi"]
+      sent:
+        lead:
+          - {nome: "Anna Rossi", email: "anna@example.com", telefono: "+393331234567",
+             tenant: test-form, department: contatto,
+             consent_text: "Acconsenti a essere ricontattato? (sì/no)"}

@@ -16,9 +16,12 @@ config, then lists user turns with the state expected after each one.
           core_data: {order_id: "12345"}    # listed keys only; null = unset
           reply_contains: ["12345"]
           reply_not_contains: ["99999"]
+          sent:                             # records sent to `memory` outputs
+            lead: [{email: "a@b.it"}]       # so far; listed keys only; [] = none
 
 Until roadmap step 2.4 the LLM is the keyword mock from deptbot.defaults; the
-`llm:` scripts of ADR 0007 do not exist yet.
+`llm:` scripts of ADR 0007 do not exist yet. `sent` checks the records that
+`memory` outputs received during the dialogue.
 
 `xfail` marks a dialogue that reproduces a known bug. It is strict: once the
 bug is fixed the dialogue passes, the run fails, and the fixing PR must remove
@@ -33,6 +36,7 @@ import pytest
 import yaml
 
 from deptbot import Session, bootstrap, load_tenant
+from deptbot.defaults import MemoryOutput
 from deptbot.ports import Doc
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -41,7 +45,7 @@ DIALOGUES_DIR = Path(__file__).resolve().parent / "dialogues"
 FILE_KEYS = {"config", "title", "xfail", "documents", "turns"}
 TURN_KEYS = {"user", "expect"}
 EXPECT_KEYS = {"department", "sticky", "core_data", "reply_contains",
-               "reply_not_contains"}
+               "reply_not_contains", "sent"}
 
 
 def _load(path: Path) -> dict:
@@ -94,6 +98,17 @@ def _check(expect: dict, reply: str, session: Session) -> list[str]:
     for text in expect.get("reply_not_contains") or []:
         if text in reply:
             errors.append(f"reply should not contain {text!r}")
+    for output, records in (expect.get("sent") or {}).items():
+        actual = MemoryOutput.sent.get((session.tenant, output), [])
+        if len(actual) != len(records):
+            errors.append(f"sent[{output!r}]: expected {len(records)} record(s), "
+                          f"got {len(actual)}: {actual!r}")
+            continue
+        for i, (want, got) in enumerate(zip(records, actual)):
+            for key, value in want.items():
+                if got.get(key) != value:
+                    errors.append(f"sent[{output!r}][{i}][{key!r}]: expected "
+                                  f"{value!r}, got {got.get(key)!r}")
     return errors
 
 
@@ -121,6 +136,7 @@ def test_dialogue(path: Path) -> None:
     orch = bootstrap(config)
     _seed_documents(orch, config, data.get("documents") or {})
     session = Session(session_id=path.stem, tenant=config.tenant)
+    MemoryOutput.sent.clear()
 
     transcript = []
     for i, turn in enumerate(data["turns"], 1):

@@ -8,7 +8,7 @@ deptbot is built around a simple idea: one reusable core, one YAML file per clie
 
 - **Triage orchestrator**: the bot welcomes the user, classifies the request (with conversation history) and extracts core data (order id, email, ...), then hands off to a department.
 - **Sticky department sessions**: a conversation that enters a department (e.g. order support) *stays* in that department until the user explicitly leaves; a handler can also `transfer` a message back to triage when the user changes topic. No context lost.
-- **Pluggable handlers**: each department picks its own logic: `faq` (Q/A matching), `rag` (vector store + LLM), `custom` (your Python code calling your client's APIs).
+- **Pluggable handlers**: each department picks its own logic: `faq` (Q/A matching), `rag` (vector store + LLM), `custom` (your Python code calling your client's APIs), `form` (collects contact details with consent and confirmation, then sends them to an output such as a webhook).
 - **Ports & adapters**: the core depends only on Protocols (`LLMProvider` with conversation-based `chat()`, `VectorStore`, `EmbeddingProvider`, `MemoryStore`, `Handler`, `Output`). Any concrete implementation registers by name and is selected per-tenant in config. Use an external vector DB for one client, a local one for another: same framework, zero core changes.
 
 ## Architecture
