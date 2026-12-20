@@ -1,0 +1,194 @@
+# deptbot — Design Document
+
+This document explains the idea behind deptbot, its architecture, the main
+usage scenarios, and the reasoning behind key design decisions. It is written
+so that a developer (or an AI coding agent) can pick up the project cold and
+understand not just *what* the code does, but *why* it is shaped this way.
+
+## 1. The idea
+
+deptbot is a reusable foundation for website chatbots that an agency or
+consultant can deploy for many clients ("tenants") at different levels:
+
+- One client needs a simple FAQ bot.
+- Another needs order support wired to their backend.
+- A third needs a documentation bot built on RAG.
+
+The framework must let you serve all of them from **one small core**, where
+every client-specific difference lives in a **YAML config** or in a small
+**plug-in class**, never in core code.
+
+Three principles drive everything:
+
+1. **Config over code** for per-client behavior.
+2. **Ports & adapters** for anything replaceable (LLM, vector store, ...).
+3. **No premature abstraction**: a port exists only when two realistic
+   implementations are in sight.
+
+## 2. Core concepts
+
+| Concept | Where | Meaning |
+|---|---|---|
+| Tenant | config | One client deployment: welcome message, components, departments. |
+| Department | config | A "reparto": order support, FAQ, documentation, ... |
+| Handler | code | The logic of a department (`faq`, `rag`, `custom`). |
+| Session | core | Per-conversation state: current department, sticky flag, core data, history. |
+| Core data | session | Key facts extracted at triage (order_id, email, ...) carried into departments. |
+| Triage | orchestrator | Classify the first message + extract core data + pick a department. |
+| Sticky session | orchestrator | A conversation that entered a department stays there until explicit exit. |
+| Port | core | A Protocol the core depends on; implementations register by name. |
+| Registry | core | Maps (port, name) -> class; config selects implementations by name. |
+
+## 3. Architecture
+
+```
+Widget (embed JS)  (per client)
+   |
+FastAPI gateway    (one process, many tenants)
+   |
+Orchestrator
+   |-- triage: LLM classifies message against departments (structured output)
+   |           + extracts core data
+   |-- handoff: session enters a department (optionally sticky)
+   |-- sticky dispatch: messages go straight to the department, no re-triage
+   +-- exit: department signals exit (or user exit phrase) -> back to triage
+
+Department handlers (one per configured department):
+   faq    -> Q/A list matching
+   rag    -> vector store retrieval + LLM synthesis
+   custom -> your Python code (client APIs: orders, CRM, tickets...)
+
+Ports (Protocols in ports.py), resolved via registry from tenant config:
+   LLMProvider, EmbeddingProvider, VectorStore, MemoryStore, Handler
+```
+
+## 4. The sticky session pattern
+
+The central behavioral decision. Two routing models exist:
+
+- **Per-turn triage** (orchestrator classifies every message): right for
+  one-shot departments like generic FAQ, but expensive and fragile mid-task.
+- **Sticky department** (the default for business departments): the
+  orchestrator runs only at the start (classify + extract core data) and on
+  exit. Everything in between belongs to the department.
+
+Why sticky matters (the reference scenario):
+
+> A user asks about their order. The orchestrator recognizes the intent and
+> extracts the order id ("core data"). The conversation enters the order
+> support department, where the user is effectively "logged in": every
+> follow-up ("and when does it arrive?", "can I change the address?") is
+> answered by that department directly, without re-classification, without
+> losing context. Only an explicit exit ("back to the menu") hands control
+> back to the orchestrator.
+
+Sticky is **declared per department** in config (`sticky: true`), so a
+tenant can mix sticky business departments with stateless FAQ departments.
+
+### Session state machine
+
+```
+ACCOGLIENZA -> TRIAGE -> REPARTO (sticky) --exit phrase--> TRIAGE
+                              ^ every message stays here
+```
+
+- In triage: low-confidence classification asks the user to rephrase.
+- On exit: core data is kept (can be cleared per tenant policy if needed).
+
+## 5. Scenarios
+
+### S1 — FAQ bot (simple client)
+Config: one `faq` department, `sticky: false`. No LLM needed at all if
+the FAQ match is keyword-based; add an LLM for fuzzy matching later.
+
+### S2 — Order support (business client)
+Config: `custom` handler, `sticky: true`, `extract: [order_id, email]`.
+The custom handler calls the client's order API. Core data arrives via the
+session, so the user never repeats their order number.
+
+### S3 — Documentation bot (RAG)
+Config: `rag` handler + a vector store component. The store is chosen per
+tenant: `in_memory` for demos, Qdrant/pgvector self-hosted, or an external
+SaaS (Pinecone, Weaviate) for one specific client — registered as a plug-in,
+selected in that tenant's YAML only.
+
+### S4 — Multi-tenant deployment
+One process serves N tenants. Sessions carry the tenant id; handlers and
+components are resolved from the tenant's config. Two clients can use two
+different vector stores with zero core changes.
+
+### S5 — Handoff to a human
+(not yet implemented) A `custom` handler that cannot resolve the request
+can return `exit=True` with a flag, letting the orchestrator route to a
+handover department (email, ticket creation, live chat link).
+
+## 6. Extension points
+
+Register a component in your own package (or a separate distribution):
+
+```python
+from deptbot.registry import register
+
+@register("vector_store", "pinecone")
+class PineconeStore:            # must satisfy the VectorStore Protocol
+    def upsert(self, tenant, docs): ...
+    def search(self, tenant, query, k=4): ...
+
+@register("llm", "mistral")
+class MistralLLM:
+    def complete(self, prompt, schema=None): ...
+```
+
+Select it in one tenant's YAML:
+
+```yaml
+components:
+  vector_store: pinecone   # this client uses an external service
+```
+
+Rules of thumb:
+
+- Handler-specific options ride in the department's YAML and arrive as
+  `dept.options` (anything not a known field).
+- Handlers are constructed as `cls(dept: DepartmentConfig, config: TenantConfig)`.
+- The core never imports a concrete component; everything goes through the registry.
+
+## 7. Design decisions (and why)
+
+- **Why ports + registry instead of direct imports?** Reuse across clients
+  is the product. A consultant must be able to say "for this client use
+  Pinecone, for that one Qdrant" without forking the framework.
+- **Why YAML per tenant?** Deployment for a new client should be a file, not
+  a code change. YAML is reviewable, diffable, and handable to non-devs.
+- **Why structured output for triage?** The classifier must return a strict
+  contract (department, confidence, core_data) or routing becomes fragile.
+  Any LLM provider plugged in must honor the `schema` argument.
+- **Why dependency-free defaults?** The repo must clone-and-run: mock LLM
+  and in-memory store make tests and demo work with nothing installed
+  beyond Python. Real components are opt-in.
+- **Why not Rasa/Botpress?** Those are good platforms; deptbot exists to own
+  the triage/sticky/multi-tenant lifecycle in a small codebase you can read
+  in an afternoon, and to swap any piece for an external service on demand.
+- **Why no abstractions for X?** Only ports with two realistic
+  implementations in sight get abstracted. Everything else stays concrete
+  until the second use case arrives.
+
+## 8. Roadmap
+
+- [ ] FastAPI gateway + WebSocket streaming
+- [ ] Web widget (embed script)
+- [ ] LLM provider plug-ins (Mistral, OpenAI, Ollama)
+- [ ] Vector store plug-ins (Qdrant, pgvector, Pinecone)
+- [ ] Redis/Postgres session store
+- [ ] Human handoff department
+- [ ] Admin UI for tenant configs
+
+## 9. Running and testing
+
+```bash
+pip install -e ".[dev]"
+pytest                          # or: python tests/test_sticky.py (no deps needed)
+python examples/run_demo.py     # interactive demo with the mock LLM
+```
+
+The demo tenant config lives in `configs/demo.yaml`.
