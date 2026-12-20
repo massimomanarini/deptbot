@@ -16,7 +16,9 @@ Every message goes through one bounded pipeline (ADR 0002, steps 3 to 6):
    message, or that department transfers too, the transfer is declined: the
    session stays where it was and the reply is the tenant's
    `out_of_scope_reply`.
-4. Commit department, sticky flag and core data to the session in one step.
+4. If the LLM provider fails (LLMError) the reply is the tenant's
+   `error_reply` and the session stays where it was.
+5. Commit department, sticky flag and core data to the session in one step.
    Handlers work on a draft of the session, so nothing is lost on the way.
 
 Everything else (answering) belongs to departments, not here.
@@ -24,15 +26,18 @@ Everything else (answering) belongs to departments, not here.
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, field, replace
 
 from .config import DepartmentConfig, TenantConfig
-from .ports import ChatRequest, HandlerResult, LLMProvider, Message
+from .ports import ChatRequest, HandlerResult, LLMError, LLMProvider, Message
 from .registry import build, get
 from .session import Session
 from .text import normalize  # exit phrases match exactly after this
 
 CONFIDENCE_THRESHOLD = 0.5
+
+log = logging.getLogger("deptbot.orchestrator")
 
 
 @dataclass
@@ -83,6 +88,17 @@ class Orchestrator:
             self._commit(session, outcome)
             return outcome.reply
 
+        try:
+            outcome = self._turn(text, session)
+        except LLMError as e:
+            # the provider failed: tell the user, leave the session as it was
+            log.warning("llm error: tenant=%s department=%s error=%s",
+                        self.config.tenant, session.department, e)
+            outcome = _Outcome(self.config.error_reply, session.department, session.sticky)
+        self._commit(session, outcome)
+        return outcome.reply
+
+    def _turn(self, text: str, session: Session) -> _Outcome:
         current = (self.config.department(session.department)
                    if session.department and session.sticky else None)
 
@@ -96,9 +112,7 @@ class Orchestrator:
                 outcome = self._outcome(current, result, {})
         else:
             outcome = self._route(text, session)
-
-        self._commit(session, outcome)
-        return outcome.reply
+        return outcome
 
     def _route(self, text: str, session: Session) -> _Outcome:
         """Triage a message, allowing the chosen department one transfer."""

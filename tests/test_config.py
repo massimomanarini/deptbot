@@ -59,7 +59,7 @@ def test_shipped_configs_load(path):
 def test_valid_config_loads_with_typed_options(tmp_path):
     cfg = load_tenant(str(write(tmp_path, VALID)))
     assert cfg.version == 1
-    assert cfg.department("faq").options == {"faq": [("quanto costate?", "Niente.")]}
+    assert cfg.department("faq").options["faq"] == [("quanto costate?", "Niente.")]
     assert cfg.department("ordini").sticky is True
 
 

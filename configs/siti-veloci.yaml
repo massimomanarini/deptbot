@@ -15,8 +15,16 @@ out_of_scope_reply: >-
   richiamiamo noi: scrivi "voglio essere ricontattato".
 exit_phrases: ["menu", "torna al menu", "annulla", "esci"]
 exit_reply: "Va bene, lasciamo stare. Dimmi pure se hai altre domande."
+# --- Il modello linguistico (LLM) -------------------------------------------
+# Mistral (UE) come scelta provvisoria. La chiave sta nella variabile
+# d'ambiente MISTRAL_API_KEY, mai in questo file. I test usano un modello
+# finto e non chiamano Mistral.
 components:
-  llm: default
+  llm: openai_compatible
+llm_options:
+  base_url: "https://api.mistral.ai/v1"
+  model: "mistral-small-latest"
+  api_key_env: MISTRAL_API_KEY
 
 # --- Aggancio: dove vanno i contatti raccolti --------------------------------
 # L'indirizzo è in una variabile d'ambiente, non qui. Per una prova in locale:
@@ -51,6 +59,7 @@ departments:
       - "in quanto tempo è pronto?"
       - "l'hosting è compreso?"
     options:
+      match: llm   # il modello sceglie la risposta giusta; il testo resta questo
       faq:
         - ["quanto costa prezzo prezzi listino",
            "Abbiamo tre pacchetti: Bronze a 299 €, Silver a 399 € e Gold a 599 €. Il prezzo è una tantum; l'hosting è a parte."]

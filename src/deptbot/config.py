@@ -73,7 +73,11 @@ class TenantConfig(BaseModel):
     # exit phrases for departments that declare none, and the exit reply
     exit_phrases: list[str] = Field(default_factory=lambda: list(DEFAULT_EXIT_PHRASES))
     exit_reply: str = DEFAULT_EXIT_REPLY
+    # reply when the LLM provider fails; the session is left as it was
+    error_reply: str = ("Scusa, ho un problema tecnico momentaneo. "
+                        "Riprova tra qualche istante.")
     components: dict[str, str] = Field(default_factory=dict)  # port -> impl name
+    llm_options: dict[str, Any] = Field(default_factory=dict)  # the llm's Options
     outputs: dict[str, OutputConfig] = Field(default_factory=dict)  # name -> output
     departments: list[DepartmentConfig] = Field(default_factory=list)
 
@@ -135,6 +139,7 @@ def _import_builtins() -> None:
     import deptbot.defaults  # registers the in_memory store and mock llm
     import deptbot.handlers  # noqa: F401  (registers faq, rag, custom)
     import deptbot.outputs  # noqa: F401  (registers webhook)
+    import deptbot.llm  # noqa: F401  (registers openai_compatible)
 
 
 def _check_registry(config: TenantConfig) -> list[str]:
@@ -145,6 +150,13 @@ def _check_registry(config: TenantConfig) -> list[str]:
             get(port, name)
         except KeyError as e:
             errors.append(f"components.{port}: {e.args[0]}")
+    llm_name = config.components.get("llm", "default")
+    try:
+        llm_cls = get("llm", llm_name)
+    except KeyError:
+        pass  # reported above when listed in components
+    else:
+        errors += _validate_options("llm_options", llm_cls, _LLMOptions(config))
     for name, output in config.outputs.items():
         where = f"outputs.{name}"
         try:
@@ -164,6 +176,21 @@ def _check_registry(config: TenantConfig) -> list[str]:
         if not errors:
             errors += _check_references(where, cls, dept, config)
     return errors
+
+
+class _LLMOptions:
+    """Adapter so the tenant's `llm_options` validate like other options."""
+
+    def __init__(self, config: TenantConfig):
+        self._config = config
+
+    @property
+    def options(self) -> dict[str, Any]:
+        return self._config.llm_options
+
+    @options.setter
+    def options(self, value: dict[str, Any]) -> None:
+        self._config.llm_options = value
 
 
 def _validate_options(where: str, cls: type, item: Any) -> list[str]:

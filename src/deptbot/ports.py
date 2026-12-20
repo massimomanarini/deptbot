@@ -45,6 +45,10 @@ class ChatRequest:
     max_tokens: int | None = None
 
 
+class LLMError(Exception):
+    """The provider could not give an answer (network, key, invalid output)."""
+
+
 @dataclass
 class LLMResponse:
     content: Any                     # str, or instance of ChatRequest.schema
