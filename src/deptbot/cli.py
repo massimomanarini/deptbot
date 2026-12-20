@@ -22,6 +22,8 @@ def main(argv: list[str] | None = None) -> int:
     serve.add_argument("configs", nargs="+", metavar="CONFIG")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8000)
+    serve.add_argument("--demo", action="store_true",
+                       help="also serve a test page with the widget at /demo/TENANT")
     args = parser.parse_args(argv)
 
     if args.command == "serve":
@@ -31,7 +33,7 @@ def main(argv: list[str] | None = None) -> int:
             print('The gateway needs the server extra: pip install "deptbot[server]"')
             return 1
         try:
-            run(args.configs, args.host, args.port)
+            run(args.configs, args.host, args.port, demo=args.demo)
         except ConfigError as e:
             print(f"ERROR {e}")
             return 1
