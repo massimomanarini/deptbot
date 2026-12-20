@@ -182,8 +182,12 @@ components:
 
 Rules of thumb:
 
-- Handler-specific options ride in the department's YAML and arrive as
-  `dept.options` (anything not a known field).
+- Handler-specific settings go under the department's `options:` key. The
+  handler declares them as a nested `Options(HandlerOptions)` Pydantic model;
+  the loader validates them and the handler reads `dept.options`.
+- Modules that register a tenant's components are listed in the tenant's
+  `plugins:` and imported by `load_tenant`, so validation sees the same
+  registry as the running bot.
 - Handlers are constructed as `cls(dept: DepartmentConfig, config: TenantConfig)`.
 - The core never imports a concrete component; everything goes through the registry.
 
@@ -210,8 +214,9 @@ Rules of thumb:
   match plus transfer handles both explicit exits and silent topic changes.
 - **Why did the hand-rolled YAML fallback parser get removed?** It was a
   bug factory (inline lists, quotes, nested items all bit us once). PyYAML
-  is a tiny, ubiquitous dependency; `load_tenant` validates the config and
-  raises clear errors.
+  is a tiny, ubiquitous dependency. Validation is Pydantic models with
+  unknown keys forbidden, for the same reason (ADR 0006): a typo like
+  `stiky: true` must fail to load, not become a silent option.
 - **Why dependency-free defaults?** The core must clone-and-run: mock LLM
   and in-memory store make the test suite and the demo work without keys or
   services. Real components are opt-in.
@@ -254,7 +259,8 @@ is the original high-level outline.
 ## 10. Running and testing
 
 ```bash
-pip install -e ".[dev]"         # PyYAML is the only runtime dependency
+pip install -e ".[dev]"         # runtime deps: PyYAML, Pydantic
+deptbot validate configs/*.yaml # strict config check, also run in CI
 pytest                          # conversation dialogues + unit tests
 python examples/run_demo.py     # interactive demo with the mock LLM
 ```

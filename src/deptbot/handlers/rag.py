@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from deptbot.config import DepartmentConfig, TenantConfig
+from deptbot.config import DepartmentConfig, HandlerOptions, TenantConfig
 from deptbot.ports import ChatRequest, HandlerResult, Message
 from deptbot.registry import build, register
 from deptbot.session import Session
@@ -16,8 +16,11 @@ class RAGHandler:
     can pick its own implementation without touching the core.
     """
 
+    class Options(HandlerOptions):
+        collection: str | None = None  # default: the tenant id
+
     def __init__(self, dept: DepartmentConfig, config: TenantConfig):
-        self.collection = dept.options.get("collection", config.tenant)
+        self.collection = dept.options.get("collection") or config.tenant
         self.store = build("vector_store", config.components["vector_store"], config)
         self.llm = build("llm", config.components.get("llm", "default"), config)
 
