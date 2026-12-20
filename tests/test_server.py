@@ -172,3 +172,11 @@ def test_widget_config_and_script_are_served():
     assert cfg["privacy_url"] == "https://example.com/privacy"
     assert c.get("/widget.js").status_code == 200
     assert c.get("/healthz").json() == {"ok": True}
+
+
+def test_demo_page_only_when_asked():
+    config = offline("configs/siti-veloci.yaml")
+    assert client(config).get("/demo/siti-veloci").status_code == 404
+    page = TestClient(create_app([config], demo=True)).get("/demo/siti-veloci")
+    assert page.status_code == 200
+    assert 'data-tenant="siti-veloci"' in page.text

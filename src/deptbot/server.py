@@ -12,6 +12,7 @@ Endpoints, per tenant:
     DELETE /v1/{tenant}/sessions/{id}
     GET    /v1/{tenant}/widget-config             -> title, welcome, privacy link
     GET    /widget.js                             -> the embeddable widget
+    GET    /demo/{tenant}                         -> a test page (only with --demo)
     GET    /healthz
 
 - Sessions live in memory, are deleted after `server.session_idle_minutes`
@@ -24,6 +25,7 @@ Endpoints, per tenant:
 
 from __future__ import annotations
 
+import html
 import json
 import logging
 import secrets
@@ -35,7 +37,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict
 
 from deptbot import bootstrap, load_tenant
@@ -122,7 +124,22 @@ class _Tenant:
     orchestrator: Orchestrator
 
 
-def create_app(configs: list[str | TenantConfig], *, clock=time.monotonic) -> FastAPI:
+DEMO_PAGE = """<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prova del chatbot</title>
+<style>body{{font-family:system-ui,sans-serif;max-width:720px;margin:40px auto;padding:0 16px;color:#222}}
+code{{background:#f2f2f2;padding:2px 5px;border-radius:4px}}</style></head>
+<body><h1>Pagina di prova</h1>
+<p>Questa pagina simula il sito del cliente. Il chatbot è il pulsante in basso a destra.</p>
+<p>Sul sito vero basta incollare questa riga prima di <code>&lt;/body&gt;</code>:</p>
+<p><code>&lt;script src="INDIRIZZO-DEL-SERVER/widget.js" data-tenant="{tenant}" defer&gt;&lt;/script&gt;</code></p>
+<script src="/widget.js" data-tenant="{tenant}" defer></script>
+</body></html>"""
+
+
+def create_app(configs: list[str | TenantConfig], *, clock=time.monotonic,
+               demo: bool = False) -> FastAPI:
     tenants: dict[str, _Tenant] = {}
     for item in configs:
         config = load_tenant(item) if isinstance(item, str) else item
@@ -163,6 +180,13 @@ def create_app(configs: list[str | TenantConfig], *, clock=time.monotonic) -> Fa
     @app.get("/widget.js")
     def widget():
         return FileResponse(WIDGET, media_type="application/javascript")
+
+    if demo:
+        @app.get("/demo/{tenant}", response_class=HTMLResponse)
+        def demo_page(tenant: str):
+            if tenant not in tenants:
+                raise HTTPException(404, "unknown tenant")
+            return DEMO_PAGE.format(tenant=html.escape(tenant, quote=True))
 
     @app.get("/v1/{tenant}/widget-config")
     def widget_config(tenant: str, request: Request):
@@ -228,8 +252,12 @@ def _sse(event: str, data: dict) -> str:
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
-def serve(configs: list[str], host: str, port: int) -> None:
+def serve(configs: list[str], host: str, port: int, demo: bool = False) -> None:
     import uvicorn
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
-    uvicorn.run(create_app(configs), host=host, port=port, access_log=False)
+    app = create_app(configs, demo=demo)
+    if demo:
+        for tenant in app.state.tenants:
+            print(f"Pagina di prova: http://{host}:{port}/demo/{tenant}")
+    uvicorn.run(app, host=host, port=port, access_log=False)

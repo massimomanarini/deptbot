@@ -26,6 +26,13 @@ llm_options:
   model: "mistral-small-latest"
   api_key_env: MISTRAL_API_KEY
 
+# --- Server web e widget ----------------------------------------------------
+server:
+  title: "Siti Veloci"
+  privacy_url: "https://example.com/privacy"
+  allowed_origins: []        # in produzione: ["https://www.sito-del-cliente.it"]
+  session_idle_minutes: 30   # dopo 30 minuti di silenzio la conversazione si cancella
+
 # --- Aggancio: dove vanno i contatti raccolti --------------------------------
 # L'indirizzo è in una variabile d'ambiente, non qui. Per una prova in locale:
 #   python examples/webhook_receiver.py   (riceve e stampa i contatti)

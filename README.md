@@ -34,7 +34,7 @@ deptbot validate configs/*.yaml # check tenant configs
 pytest                          # conversation dialogues + unit tests
 python examples/run_demo.py     # interactive demo
 pip install -e ".[server]"      # HTTP gateway
-deptbot serve configs/siti-veloci.yaml --port 8000
+deptbot serve configs/siti-veloci.yaml --port 8000 --demo   # test page at /demo/siti-veloci
 ```
 
 Example conversation with the built-in mock LLM:
@@ -138,7 +138,7 @@ widget.
 
 - [ ] LLM provider plug-ins (Mistral, OpenAI, Ollama)
 - [x] FastAPI gateway with server-sent events (in-memory sessions)
-- [ ] Web widget (embed script)
+- [x] Web widget (one script tag, see `deptbot serve --demo`)
 - [ ] AuthGateway port + GDPR session policy
 - [ ] Vector store plug-ins (Qdrant, pgvector)
 - [ ] Redis/Postgres session store
