@@ -167,3 +167,36 @@ def test_validate_command_reports_errors(tmp_path, capsys):
     bad = write(tmp_path, VALID.replace("sticky: true", "stiky: true"))
     assert cli_main(["validate", str(bad)]) == 1
     assert "stiky" in capsys.readouterr().out
+
+
+# --- outputs (ADR 0009, step P.1) -------------------------------------------------
+
+OUTPUTS = """\
+outputs:
+  lead:
+    type: webhook
+    options:
+      url: "https://hooks.example.com/lead"
+      method: post
+"""
+
+
+def test_output_loads_with_validated_options(tmp_path):
+    cfg = load_tenant(str(write(tmp_path, VALID + OUTPUTS)))
+    assert cfg.outputs["lead"].options["method"] == "POST"
+    assert cfg.outputs["lead"].options["retries"] == 2
+
+
+def test_unknown_output_type_fails(tmp_path):
+    err = load_error(tmp_path, VALID + OUTPUTS.replace("type: webhook", "type: telegraph"))
+    assert "outputs.lead: type:" in err and "telegraph" in err
+
+
+def test_output_bad_option_fails(tmp_path):
+    err = load_error(tmp_path, VALID + OUTPUTS.replace("method: post", "metod: post"))
+    assert "outputs.lead: options.metod: unknown key" in err
+
+
+def test_output_url_must_be_http(tmp_path):
+    err = load_error(tmp_path, VALID + OUTPUTS.replace("https://hooks", "ftp://hooks"))
+    assert "outputs.lead: options.url" in err

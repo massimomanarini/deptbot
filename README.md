@@ -9,7 +9,7 @@ deptbot is built around a simple idea: one reusable core, one YAML file per clie
 - **Triage orchestrator**: the bot welcomes the user, classifies the request (with conversation history) and extracts core data (order id, email, ...), then hands off to a department.
 - **Sticky department sessions**: a conversation that enters a department (e.g. order support) *stays* in that department until the user explicitly leaves; a handler can also `transfer` a message back to triage when the user changes topic. No context lost.
 - **Pluggable handlers**: each department picks its own logic: `faq` (Q/A matching), `rag` (vector store + LLM), `custom` (your Python code calling your client's APIs).
-- **Ports & adapters**: the core depends only on Protocols (`LLMProvider` with conversation-based `chat()`, `VectorStore`, `EmbeddingProvider`, `MemoryStore`, `Handler`). Any concrete implementation registers by name and is selected per-tenant in config. Use an external vector DB for one client, a local one for another: same framework, zero core changes.
+- **Ports & adapters**: the core depends only on Protocols (`LLMProvider` with conversation-based `chat()`, `VectorStore`, `EmbeddingProvider`, `MemoryStore`, `Handler`, `Output`). Any concrete implementation registers by name and is selected per-tenant in config. Use an external vector DB for one client, a local one for another: same framework, zero core changes.
 
 ## Architecture
 
@@ -80,6 +80,21 @@ departments:
     options:              # handler settings, validated by the handler
       faq:
         - ["quanto costate?", "La demo è gratuita."]
+```
+
+### Sending data out: `outputs:`
+
+```yaml
+outputs:
+  lead_webhook:
+    type: webhook
+    options:
+      url: "https://hooks.example.com/lead?key=${LEAD_WEBHOOK_KEY}"  # secret from env
+      method: POST          # or GET (parameters in the query string)
+      body: json            # or form
+      params: {full_name: "{nome} {cognome}", email: "{email}", source: chatbot}
+      timeout_seconds: 5
+      retries: 2            # network errors and 5xx only
 ```
 
 ## Extending: register your own components
