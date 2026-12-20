@@ -27,11 +27,41 @@ class Message:
     content: str
 
 
+@dataclass
+class ToolSpec:
+    """A tool the model may call (JSON-schema parameters)."""
+    name: str
+    description: str
+    parameters: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class ChatRequest:
+    """LLM port v2: conversation-aware, structured output, optional tools."""
+    messages: list[Message]
+    schema: type | None = None       # dataclass type => structured output
+    tools: list[ToolSpec] | None = None
+    temperature: float = 0.0
+    max_tokens: int | None = None
+
+
+@dataclass
+class LLMResponse:
+    content: Any                     # str, or instance of ChatRequest.schema
+    tool_calls: list[dict[str, Any]] = field(default_factory=list)
+
+
 @runtime_checkable
 class LLMProvider(Protocol):
-    """Completion port. `schema` (a dataclass type) forces structured output."""
+    """Conversation port. `schema` (a dataclass type) forces structured output.
 
-    def complete(self, prompt: str, schema: type | None = None) -> Any: ...
+    Streaming is deliberately NOT part of the port yet: it is a delivery
+    concern that belongs to the gateway, and no second implementation needs
+    it (see DESIGN.md, design decisions). Implementations may expose their
+    own streaming API as an extra.
+    """
+
+    def chat(self, request: ChatRequest) -> LLMResponse: ...
 
 
 @runtime_checkable
@@ -58,8 +88,10 @@ class MemoryStore(Protocol):
 class Handler(Protocol):
     """A department: the unit that answers user messages.
 
-    answer() returns a reply, and may set result.exit = True to hand control
-    back to the orchestrator (user wants to change department or is done).
+    answer() returns a HandlerResult. The orchestrator reacts to the flags:
+    - exit=True      -> back to triage for the NEXT message
+    - transfer=True  -> re-triage THIS message (user changed topic)
+    - core_data      -> merged into the session's core data
     """
 
     def answer(self, query: str, session: Any) -> "HandlerResult": ...
@@ -68,5 +100,6 @@ class Handler(Protocol):
 @dataclass
 class HandlerResult:
     reply: str
-    exit: bool = False  # True => orchestrator regains control
+    exit: bool = False       # True => orchestrator regains control (next msg)
+    transfer: bool = False   # True => re-triage this same message now
     core_data: dict[str, Any] = field(default_factory=dict)

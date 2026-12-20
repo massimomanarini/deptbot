@@ -1,22 +1,15 @@
-"""Tenant configuration loading (YAML) and department model."""
+"""Tenant configuration loading (YAML) and department model.
+
+PyYAML is the only parser: hand-rolled YAML parsing is a bug factory.
+It is imported lazily inside load_tenant() so the rest of the package
+(including the test suite, which builds configs programmatically) works
+without it installed.
+"""
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from typing import Any, Optional
-
-try:
-    import yaml
-except ImportError:  # pragma: no cover - fallback when PyYAML is absent
-    from . import yamlmini
-
-    class _YamlShim:
-        @staticmethod
-        def safe_load(stream):
-            text = stream.read() if hasattr(stream, "read") else stream
-            return yamlmini.loads(text)
-
-    yaml = _YamlShim()  # type: ignore[assignment]
 
 
 @dataclass
@@ -29,6 +22,13 @@ class DepartmentConfig:
     extract: list[str] = field(default_factory=list)   # core data fields
     exit_phrases: list[str] = field(default_factory=list)
     options: dict[str, Any] = field(default_factory=dict)  # handler-specific
+
+    def __post_init__(self) -> None:
+        if not self.id or not self.handler:
+            raise ValueError(
+                f"Department needs non-empty 'id' and 'handler' (got "
+                f"id={self.id!r}, handler={self.handler!r})"
+            )
 
 
 @dataclass
@@ -44,23 +44,32 @@ class TenantConfig:
 
 
 def load_tenant(path: str) -> TenantConfig:
+    import yaml  # lazy: only config loading needs PyYAML
+
     with open(path, encoding="utf-8") as f:
         raw = yaml.safe_load(f) or {}
-    depts = [
-        DepartmentConfig(
-            id=d["id"],
-            handler=d["handler"],
-            description=d.get("description", ""),
-            examples=d.get("examples", []),
-            sticky=d.get("sticky", False),
-            extract=d.get("extract", []),
-            exit_phrases=d.get("exit_phrases", []),
-            options={k: v for k, v in d.items()
-                     if k not in {"id", "handler", "description", "examples",
-                                  "sticky", "extract", "exit_phrases"}},
-        )
-        for d in raw.get("departments", [])
-    ]
+    if not isinstance(raw, dict) or not raw.get("tenant"):
+        raise ValueError(f"Tenant config {path!r} must define a 'tenant' key")
+    try:
+        depts = [
+            DepartmentConfig(
+                id=d["id"],
+                handler=d["handler"],
+                description=d.get("description", ""),
+                examples=d.get("examples", []),
+                sticky=d.get("sticky", False),
+                extract=d.get("extract", []),
+                exit_phrases=d.get("exit_phrases", []),
+                options={k: v for k, v in d.items()
+                         if k not in {"id", "handler", "description", "examples",
+                                      "sticky", "extract", "exit_phrases"}},
+            )
+            for d in raw.get("departments", [])
+        ]
+    except KeyError as e:
+        raise ValueError(
+            f"Tenant config {path!r}: department missing required key {e}"
+        ) from None
     return TenantConfig(
         tenant=raw["tenant"],
         welcome=raw.get("welcome", "Ciao! Come posso aiutarti?"),
