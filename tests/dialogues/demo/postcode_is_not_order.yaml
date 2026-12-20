@@ -1,6 +1,5 @@
 config: configs/demo.yaml
 title: A postcode in an unrelated sentence is not an order id
-xfail: "step 1.2: any number of 4+ digits becomes the order id"
 turns:
   - user: "ho un problema con un ordine"
     expect:
