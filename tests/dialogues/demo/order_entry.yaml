@@ -1,0 +1,9 @@
+config: configs/demo.yaml
+title: An order question enters the sticky order department with its id
+turns:
+  - user: "dov'è il mio ordine 12345?"
+    expect:
+      department: assistenza_ordini
+      sticky: true
+      core_data: {order_id: "12345"}
+      reply_contains: ["12345"]

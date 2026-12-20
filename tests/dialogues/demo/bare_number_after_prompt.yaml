@@ -1,0 +1,12 @@
+config: configs/demo.yaml
+title: A bare number is captured when the bot has just asked for the order id
+turns:
+  - user: "ho un problema con un ordine"
+    expect:
+      department: assistenza_ordini
+      reply_contains: ["numero"]
+  - user: "12345"
+    expect:
+      department: assistenza_ordini
+      core_data: {order_id: "12345"}
+      reply_contains: ["12345"]

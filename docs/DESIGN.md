@@ -195,11 +195,10 @@ Rules of thumb:
 - **Why did the hand-rolled YAML fallback parser get removed?** It was a
   bug factory (inline lists, quotes, nested items all bit us once). PyYAML
   is a tiny, ubiquitous dependency; `load_tenant` validates the config and
-  raises clear errors. The test suite builds configs programmatically so
-  it still runs with zero dependencies installed.
+  raises clear errors.
 - **Why dependency-free defaults?** The core must clone-and-run: mock LLM
-  and in-memory store make the test suite and (almost) the demo work with
-  nothing installed beyond Python. Real components are opt-in.
+  and in-memory store make the test suite and the demo work without keys or
+  services. Real components are opt-in.
 - **Why not Rasa/Botpress?** Those are good platforms; deptbot exists to own
   the triage/sticky/multi-tenant lifecycle in a small codebase you can read
   in an afternoon, and to swap any piece for an external service on demand.
@@ -240,9 +239,11 @@ is the original high-level outline.
 
 ```bash
 pip install -e ".[dev]"         # PyYAML is the only runtime dependency
-pytest                          # or: python tests/test_sticky.py (no deps needed)
+pytest                          # conversation dialogues + unit tests
 python examples/run_demo.py     # interactive demo with the mock LLM
 ```
 
-The demo tenant config lives in `configs/demo.yaml`. The test suite builds
-configs programmatically, so it exercises the core without PyYAML installed.
+The demo tenant config lives in `configs/demo.yaml`. The test suite runs
+conversation dialogues (`tests/dialogues/`, see ADR 0007) against that same
+file, so the shipped config and the tested one cannot drift. Dialogues that
+reproduce a known bug are marked `xfail` (strict) until the fixing step.

@@ -1,0 +1,8 @@
+config: configs/demo.yaml
+title: A general question is answered by the FAQ department
+turns:
+  - user: "quanto costate?"
+    expect:
+      department: faq
+      sticky: false
+      reply_contains: ["open source"]

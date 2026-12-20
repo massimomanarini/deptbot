@@ -2,8 +2,7 @@
 
 PyYAML is the only parser: hand-rolled YAML parsing is a bug factory.
 It is imported lazily inside load_tenant() so the rest of the package
-(including the test suite, which builds configs programmatically) works
-without it installed.
+works without it installed.
 """
 
 from __future__ import annotations

@@ -14,7 +14,7 @@ tests. Questions in `docs/OPEN_QUESTIONS.md` are for the project owner.
 
 ```bash
 pip install -e ".[dev]"       # PyYAML is the only runtime dependency
-python tests/test_sticky.py   # test suite, runs with zero extra deps (or: pytest)
+pytest                        # dialogues in tests/dialogues/ + a few unit tests
 python examples/run_demo.py   # interactive demo with the mock LLM (needs PyYAML)
 ```
 
@@ -34,5 +34,8 @@ python examples/run_demo.py   # interactive demo with the mock LLM (needs PyYAML
   intentionally not part of the port yet (see DESIGN.md decisions).
 - **`core_data` is not authentication.** Knowing an order id must not be
   treated as being logged in; see the security note in DESIGN.md.
-- **Tests build configs programmatically**; only `load_tenant`/demo need
-  PyYAML. Keep it that way so the suite stays dependency-free.
+- **Behavior is tested with dialogues** (`tests/dialogues/<tenant>/*.yaml`)
+  over the real tenant configs. A bug fix starts with a dialogue that
+  reproduces it; known bugs are marked `xfail: "<step>: <why>"` (strict), so
+  the fixing PR must remove the marker. Never edit an existing dialogue to
+  make a change pass (AGENTS.md rule 13).

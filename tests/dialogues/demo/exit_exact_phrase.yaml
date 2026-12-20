@@ -1,0 +1,10 @@
+config: configs/demo.yaml
+title: An exact exit phrase leaves the sticky department
+turns:
+  - user: "ordine 12345"
+    expect:
+      department: assistenza_ordini
+  - user: "torna al menu"
+    expect:
+      department: null
+      sticky: false

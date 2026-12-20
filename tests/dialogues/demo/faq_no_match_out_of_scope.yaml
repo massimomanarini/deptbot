@@ -1,0 +1,8 @@
+config: configs/demo.yaml
+title: A FAQ question with no match and no other department gets the out-of-scope reply
+xfail: "step 1.4: the FAQ handler never signals 'not mine'"
+turns:
+  - user: "che prezzo ha la consegna?"
+    expect:
+      department: null
+      reply_contains: ["non posso aiutarti"]

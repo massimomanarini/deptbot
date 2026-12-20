@@ -1,0 +1,17 @@
+config: configs/demo.yaml
+title: An order id given after entering the department reaches the session
+turns:
+  - user: "ho un problema con un ordine"
+    expect:
+      department: assistenza_ordini
+      core_data: {order_id: null}
+  - user: "è il 12345"
+    expect:
+      department: assistenza_ordini
+      core_data: {order_id: "12345"}
+      reply_contains: ["12345"]
+  - user: "quando arriva?"
+    expect:
+      department: assistenza_ordini
+      core_data: {order_id: "12345"}
+      reply_contains: ["12345"]

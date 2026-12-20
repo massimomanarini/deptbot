@@ -1,0 +1,15 @@
+config: configs/demo.yaml
+title: A new order number replaces the previous one
+xfail: "step 1.2: the stored order id takes precedence over the new one"
+turns:
+  - user: "ordine 12345"
+    expect:
+      department: assistenza_ordini
+      core_data: {order_id: "12345"}
+      reply_contains: ["12345"]
+  - user: "ho un altro ordine, il 99999"
+    expect:
+      department: assistenza_ordini
+      core_data: {order_id: "99999"}
+      reply_contains: ["99999"]
+      reply_not_contains: ["12345"]

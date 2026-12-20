@@ -13,8 +13,10 @@ Guidance for AI coding agents (Claude Code, Cursor, etc.) working on deptbot.
   - `defaults.py` — mock LLM + in-memory store (used by tests and demo).
 - `configs/` — one YAML per tenant. Per-client behavior belongs HERE or in
   a plug-in, never in core code.
-- `tests/` — runnable with pytest or plain python (`python tests/test_sticky.py`),
-  with zero dependencies installed (configs are built programmatically).
+- `tests/` — `pytest`, after `pip install -e ".[dev]"`. Conversation tests are
+  YAML dialogues in `tests/dialogues/<tenant>/`, run by `tests/test_dialogues.py`
+  against the real tenant configs (`configs/*.yaml`, test-only tenants in
+  `tests/configs/`).
 
 ## Hard rules
 
@@ -39,8 +41,12 @@ Guidance for AI coding agents (Claude Code, Cursor, etc.) working on deptbot.
    history; do not flatten conversations into a single prompt string.
 8. A triage decision pointing to an unknown department must degrade to the
    low-confidence reply, never raise.
-9. Keep the test suite runnable with zero dependencies (programmatic
-   configs); PyYAML is used only by `load_tenant` and the demo.
+9. The test suite needs the `dev` extra (`pip install -e ".[dev]"`) and loads
+   the shipped tenant configs, so tests and configs cannot drift. A
+   behavior is tested with a dialogue file; a Python test only for what a
+   dialogue cannot express (custom test doubles, pure functions). A dialogue
+   that reproduces a known bug is marked `xfail` (strict); the PR that fixes
+   the bug removes the marker.
 
 ## Working process
 

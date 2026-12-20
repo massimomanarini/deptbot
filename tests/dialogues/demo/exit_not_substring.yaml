@@ -1,0 +1,10 @@
+config: configs/demo.yaml
+title: A message that only contains an exit phrase ("altro") does not exit
+turns:
+  - user: "il mio ordine 12345 non è arrivato"
+    expect:
+      department: assistenza_ordini
+  - user: "ho un altro ordine da chiedere"
+    expect:
+      department: assistenza_ordini
+      sticky: true
