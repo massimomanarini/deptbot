@@ -1,6 +1,6 @@
 # ADR 0003 — Core data as declared, validated slots
 
-Status: Proposed
+Status: Accepted (2026-12-20)
 
 ## Context
 

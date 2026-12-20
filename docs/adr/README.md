@@ -7,14 +7,14 @@ considered, the decision, and what follows from it.
 
 | ADR | Topic | Status |
 |---|---|---|
-| [0001](0001-llm-port.md) | LLM port: async, streaming, tool calling, structured output | Proposed |
-| [0002](0002-routing.md) | Routing: exit and transfer owned by the orchestrator | Proposed |
-| [0003](0003-core-data-slots.md) | Core data as declared, validated slots | Proposed |
-| [0004](0004-identity-and-privacy.md) | Identity verification, tool permissions, PII and GDPR | Proposed |
-| [0005](0005-rag.md) | RAG: history-aware retrieval and per-tenant ingestion | Proposed |
-| [0006](0006-config-and-texts.md) | Config validation, tenant texts, dependencies, dead code | Proposed |
-| [0007](0007-conversation-tests.md) | Conversation regression tests | Proposed |
-| [0008](0008-gateway-and-sessions.md) | Gateway, session store, tenant runtime | Proposed |
+| [0001](0001-llm-port.md) | LLM port: async, streaming, tool calling, structured output | Accepted |
+| [0002](0002-routing.md) | Routing: exit and transfer owned by the orchestrator | Accepted |
+| [0003](0003-core-data-slots.md) | Core data as declared, validated slots | Accepted |
+| [0004](0004-identity-and-privacy.md) | Identity verification, tool permissions, PII and GDPR | Accepted |
+| [0005](0005-rag.md) | RAG: history-aware retrieval and per-tenant ingestion | Accepted |
+| [0006](0006-config-and-texts.md) | Config validation, tenant texts, dependencies, dead code | Accepted |
+| [0007](0007-conversation-tests.md) | Conversation regression tests | Accepted |
+| [0008](0008-gateway-and-sessions.md) | Gateway, session store, tenant runtime | Accepted |
 
 The implementation order is in [../ROADMAP.md](../ROADMAP.md). Decisions that
 depend on business preferences are in

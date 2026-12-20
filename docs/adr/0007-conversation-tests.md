@@ -1,6 +1,6 @@
 # ADR 0007 — Conversation regression tests
 
-Status: Proposed
+Status: Accepted (2026-12-20)
 
 ## Context
 

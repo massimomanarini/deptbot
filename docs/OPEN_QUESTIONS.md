@@ -4,6 +4,8 @@ These depend on business preferences, clients or budget. The ADRs do not
 decide them. Each has a recommendation and says which roadmap step waits for
 the answer. Phases 1 and 2 need none of them.
 
+Still open: Q1 and Q2 (which vendor, within the EU), Q4, Q5, Q6.
+
 ## Answers so far (2026-12-20)
 
 - **Everything stays in the EU.** This is a hard constraint on the LLM
@@ -12,6 +14,8 @@ the answer. Phases 1 and 2 need none of them.
   only FAQ and information retrieval; others have a reserved area on their
   site and need information retrieval inside it. No actions that change data
   for now.
+- **Pydantic goes into the core** (answers Q7).
+- **The ADRs are accepted**; implementation starts from phase 1.
 - **The GDPR review will be done externally**, by a dedicated agent or a
   lawyer (answers Q8).
 
@@ -82,10 +86,8 @@ the user's language per conversation is a later feature.
 
 ## Q7 — Is the zero-dependency core still a requirement?
 
-Blocks: step 2.1.
-ADR 0006 adds Pydantic to the core and requires the `dev` extra to run the
-tests, replacing two existing hard rules. This is a technical recommendation,
-listed here because it reverses a rule the project set on purpose.
+Answered: no. Pydantic is added to the core (ADR 0006), and the tests need the
+`dev` extra.
 
 ## Q8 — Legal review
 

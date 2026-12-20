@@ -1,6 +1,6 @@
 # ADR 0008 — Gateway, session store, tenant runtime
 
-Status: Proposed
+Status: Accepted (2026-12-20)
 
 ## Context
 

@@ -1,6 +1,6 @@
 # ADR 0001 — LLM port: async, streaming, tool calling, structured output
 
-Status: Proposed
+Status: Accepted (2026-12-20)
 
 ## Context
 

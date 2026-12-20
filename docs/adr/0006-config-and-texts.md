@@ -1,6 +1,6 @@
 # ADR 0006 — Config validation, tenant texts, dependencies, dead code
 
-Status: Proposed
+Status: Accepted (2026-12-20)
 
 ## Context
 
@@ -30,7 +30,7 @@ Verified at `c0dd40f`:
 
 ### Pydantic is a core dependency
 
-The core depends on PyYAML and Pydantic v2. `DESIGN.md` already argues that
+Confirmed by the project owner on 2026-12-20. The core depends on PyYAML and Pydantic v2. `DESIGN.md` already argues that
 "hand-parsing YAML is a bug factory"; hand-writing validation is the same
 kind of work, and the same library gives the JSON schemas for structured
 output and tool arguments (ADR 0001) and is required by FastAPI anyway. The

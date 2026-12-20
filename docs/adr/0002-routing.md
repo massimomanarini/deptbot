@@ -1,6 +1,6 @@
 # ADR 0002 — Routing: exit and transfer owned by the orchestrator
 
-Status: Proposed
+Status: Accepted (2026-12-20)
 
 ## Context
 

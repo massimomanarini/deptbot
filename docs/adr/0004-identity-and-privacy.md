@@ -1,6 +1,6 @@
 # ADR 0004 — Identity verification, tool permissions, PII and GDPR
 
-Status: Proposed
+Status: Accepted (2026-12-20)
 
 This ADR sets the technical design. It is not legal advice. The project
 owner will have the GDPR and AI Act points reviewed externally before the
