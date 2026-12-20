@@ -114,6 +114,11 @@ See [docs/DESIGN.md](docs/DESIGN.md) for the full rationale, scenarios and decis
 Architecture decisions: [docs/adr/](docs/adr/README.md). Step-by-step plan:
 [docs/ROADMAP.md](docs/ROADMAP.md).
 
+First milestone (M0, the pilot): a public bot that answers FAQs and, when the
+user wants, collects their contact details and sends them to the client's
+webhook (ADR 0009), with a real EU LLM provider, an HTTP gateway and a web
+widget.
+
 - [ ] LLM provider plug-ins (Mistral, OpenAI, Ollama)
 - [ ] FastAPI gateway + WebSocket streaming
 - [ ] Web widget (embed script)

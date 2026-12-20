@@ -19,9 +19,27 @@ Still open: Q1 and Q2 (which vendor, within the EU), Q4, Q5, Q6.
 - **The GDPR review will be done externally**, by a dedicated agent or a
   lawyer (answers Q8).
 
+## Pilot (milestone M0), asked 2026-12-20
+
+The first real client is a website selling fast, lightweight websites: FAQ on
+price, features and delivery times, then a lead sent to a webhook. The
+client's details are not recorded in this public repository. Questions for
+the owner, with the default the code uses until they are answered:
+
+- **P-a FAQ contents** (prices, delivery times, features). Default: the
+  invented example tenant. Goes in the client's private config.
+- **P-b Lead fields.** Default: name and email required, phone and message
+  optional.
+- **P-c Webhook address and format.** Default: POST with a JSON body; GET
+  and form-encoded POST are also supported.
+- **P-d Consent and privacy text.** Default: a yes/no question with a link to
+  the client's privacy notice, nothing sent without yes. Wording to be
+  reviewed (Q8).
+- **LLM provider and hosting** are Q1 and Q2 below.
+
 ## Q1 — Which LLM provider in production?
 
-Blocks: step 3.5.
+Blocks: steps P.4 and 3.5.
 What it changes: the first adapter, the cost per conversation, where users'
 messages are processed, and how reliable tool calling and structured output
 are (the `agent` handler and triage depend on both).
@@ -38,7 +56,7 @@ already allows it.
 
 ## Q2 — Where will it be hosted?
 
-Blocks: steps 6.4 and 7.1 (persistent stores).
+Blocks: steps P.7, 6.4 and 7.1 (persistent stores).
 Constraint (decided): EU region, EU-based or EU-contracted provider.
 Still open: which provider and which shape.
 Recommendation: one server in the EU, Docker Compose, PostgreSQL with

@@ -28,10 +28,89 @@ files, and the dialogues decide pass or fail.
 The project owner's use cases are of two kinds, both read-only. The phases
 keep their numbers; the milestones say in which order they are worked.
 
+- **M0 — Pilot: FAQ and lead capture on a real website.** The pilot phase
+  below, worked first. It takes the shortest path to a bot that answers
+  FAQs and sends a lead to the client's webhook, with a real LLM provider in
+  the EU, behind an HTTP gateway and a web widget. It builds the pieces of
+  later steps it needs in their simplest form (noted per step) and does not
+  wait for the rest of phases 2 to 7.
 - **M1 — Public bot: FAQ and documents.** Phases 1, 2, 3, then 6, then 7
   (without step 5.3). Before going live it also needs step 5.2 (session
   lifetime and logging) and the external GDPR review.
 - **M2 — Reserved-area bot.** Phases 4 and 5, including step 5.3.
+
+---
+
+## Pilot phase — FAQ and lead capture (milestone M0)
+
+ADR 0009, plus the minimum of ADR 0001 and ADR 0008. Steps P.1 to P.6 are
+generic framework code; the client's own config, FAQ contents and webhook
+address live in a private repository, never here. This repository ships an
+invented example tenant, `configs/agenzia-demo.yaml`.
+
+Deferred until after the pilot, because the pilot does not need them: 2.2
+(texts out of the core: the pilot is Italian only), 2.3, 2.4 (scripted LLM:
+the pilot is tested with a keyword mock), 2.5, the async port and streaming
+(3.1, 3.4: replies are short), phases 4 to 6.
+
+### P.1 Output port and `webhook` connector
+
+ADR 0009. `Output` port, `outputs:` section of the tenant config, `webhook`
+connector (GET or POST, JSON or form body, parameter templates, `${ENV}`
+secrets, timeout, retries on network errors and 5xx), standard library only.
+Tests: unit tests with a local HTTP server: GET query string, POST JSON, POST
+form, 5xx retried then success, 4xx not retried, timeout, missing secret.
+Config tests: unknown output type, form pointing to an undeclared output.
+
+### P.2 `form` handler
+
+ADR 0009. Fields with types and validation, optional fields, consent,
+confirmation, submit through an output, `exit=True` at the end.
+Dialogues on a test tenant with a recording output: happy path, invalid
+email asked again, optional field skipped, consent refused (nothing sent),
+confirmation "no" restarts, "annulla" abandons (nothing sent), output failure
+gives the `failed` text, a form re-entered later starts over.
+
+### P.3 Example tenant: web agency FAQ plus lead
+
+`configs/agenzia-demo.yaml` (invented contents): FAQ on price, features and
+delivery times, a `contatto` form department, a webhook output. The keyword
+mock learns to triage any tenant from the departments' `examples`, so the
+tenant is testable without a real LLM.
+Dialogues: `agenzia-demo/faq_price`, `agenzia-demo/faq_then_lead`,
+`agenzia-demo/lead_from_first_message`, `agenzia-demo/lead_cancelled`.
+
+### P.4 Real LLM provider in the EU — vendor is Q1
+
+A subset of step 3.5: an OpenAI-compatible chat adapter (standard library
+HTTP, structured output through JSON mode, timeout, `LLMError`), with the
+base URL, model and the environment variable holding the key in the tenant
+config. Default settings point at an EU-hosted vendor; which one is the
+owner's decision (Q1). The FAQ handler gains `match: llm`: the model answers
+only from the listed entries, or says none applies (transfer).
+Tests: unit tests against a local fake server. A manual script runs the
+example dialogues against the real provider.
+
+### P.5 HTTP gateway
+
+A subset of steps 5.2, 7.1, 7.2 and 7.3, as the `deptbot[server]` extra:
+the endpoints of ADR 0008 with the reply as a server-sent event stream (one
+`delta`, then `final`), in-memory sessions with idle expiry and a per-session
+lock, allowed origins, maximum message length and a simple per-IP rate
+limit. No transcripts are stored; one log line per turn without message
+text.
+Tests: the dialogue suite runs through the HTTP API with a test client.
+
+### P.6 Web widget
+
+Step 7.4: one script tag, chat bubble, session, menu button, notice that the
+user is talking to an automated assistant with the privacy link.
+Test: a page served by the gateway in development mode.
+
+### P.7 Deployment — needs decision (Q2)
+
+Container image, configs and plug-ins mounted from the client's private
+repository, secrets from the environment, EU hosting.
 
 ---
 
@@ -329,6 +408,8 @@ config reload without restart, one-time-code verification, admin UI, more
 store and provider adapters.
 
 ## Critical path
+
+M0 (pilot): `P.1 → P.2 → P.3 → P.4 → P.5 → P.6 → P.7`
 
 M1: `1.1 → 1.2, 1.3 → 1.4 → 2.1 → 2.4 → 2.5 → 3.1 → 3.2 → 3.4 → 6.1 → 6.2 → 6.3 → 5.2 → 7.1 → 7.2`
 
