@@ -1,0 +1,35 @@
+config: configs/siti-veloci.yaml
+title: After a FAQ the user leaves name, surname, phone and email; the lead is sent once
+turns:
+  - user: "quanto costa un sito?"
+    expect:
+      department: faq
+  - user: "ok, voglio essere ricontattato"
+    expect:
+      department: contatto
+      reply_contains: ["Volentieri", "Come ti chiami?"]
+  - user: "Mario"
+    expect:
+      reply_contains: ["cognome"]
+  - user: "Rossi"
+    expect:
+      reply_contains: ["numero"]
+  - user: "333 123 4567"
+    expect:
+      reply_contains: ["email"]
+  - user: "mario.rossi@example.com"
+    expect:
+      reply_contains: ["Acconsenti", "privacy"]
+      sent: {lead: []}
+  - user: "sì"
+    expect:
+      reply_contains: ["Nome: Mario", "Cognome: Rossi", "Telefono: 3331234567",
+                       "Email: mario.rossi@example.com"]
+  - user: "sì"
+    expect:
+      department: null
+      reply_contains: ["Grazie Mario"]
+      sent:
+        lead:
+          - {nome: Mario, cognome: Rossi, telefono: "3331234567",
+             email: "mario.rossi@example.com", tenant: siti-veloci}

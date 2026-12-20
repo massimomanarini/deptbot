@@ -20,8 +20,9 @@ config, then lists user turns with the state expected after each one.
             lead: [{email: "a@b.it"}]       # so far; listed keys only; [] = none
 
 Until roadmap step 2.4 the LLM is the keyword mock from deptbot.defaults; the
-`llm:` scripts of ADR 0007 do not exist yet. `sent` checks the records that
-`memory` outputs received during the dialogue.
+`llm:` scripts of ADR 0007 do not exist yet. Every output of the tenant is
+replaced by a `memory` output, so dialogues never touch the network; `sent`
+checks the records received during the dialogue.
 
 `xfail` marks a dialogue that reproduces a known bug. It is strict: once the
 bug is fixed the dialogue passes, the run fails, and the fixing PR must remove
@@ -133,6 +134,9 @@ def _seed_documents(orch, config, documents: dict) -> None:
 def test_dialogue(path: Path) -> None:
     data = _load(path)
     config = load_tenant(str(ROOT / data["config"]))
+    for output in config.outputs.values():  # dialogues never touch the network
+        if output.type != "memory":
+            output.type, output.options = "memory", {}
     orch = bootstrap(config)
     _seed_documents(orch, config, data.get("documents") or {})
     session = Session(session_id=path.stem, tenant=config.tenant)

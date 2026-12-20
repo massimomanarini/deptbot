@@ -1,0 +1,15 @@
+config: configs/siti-veloci.yaml
+title: Data given in the message that opens the form is kept (extract llm)
+turns:
+  - user: "vorrei un preventivo, la mia email è anna@example.com"
+    expect:
+      department: contatto
+      reply_contains: ["Come ti chiami?"]
+  - user: "sono Anna"
+    expect:
+      reply_contains: ["cognome"]
+  - user: "Bianchi"
+  - user: "+39 02 1234567"
+    expect:
+      reply_contains: ["Acconsenti"]
+      reply_not_contains: ["email?"]

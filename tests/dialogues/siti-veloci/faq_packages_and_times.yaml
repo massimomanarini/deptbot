@@ -1,0 +1,17 @@
+config: configs/siti-veloci.yaml
+title: FAQ on a package, delivery time and hosting; each message is triaged again
+turns:
+  - user: "cosa comprende il pacchetto gold?"
+    expect:
+      department: faq
+      reply_contains: ["Gold (599 €): fino a 10 pagine, sezione news"]
+  - user: "in quanto tempo è pronto il sito?"
+    expect:
+      department: faq
+      reply_contains: ["48 ore"]
+  - user: "l'hosting è compreso?"
+    expect:
+      reply_contains: ["non è compreso"]
+  - user: "che differenza c'è tra i pacchetti?"
+    expect:
+      reply_contains: ["Bronze", "Silver", "Gold"]

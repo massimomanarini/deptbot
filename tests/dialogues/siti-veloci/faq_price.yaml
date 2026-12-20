@@ -1,0 +1,7 @@
+config: configs/siti-veloci.yaml
+title: The price question lists the three packages
+turns:
+  - user: "quanto costa un sito?"
+    expect:
+      department: faq
+      reply_contains: ["299", "399", "599"]
