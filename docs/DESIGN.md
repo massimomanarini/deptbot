@@ -244,8 +244,9 @@ This is an explicit roadmap item, not a done feature.
 
 ## 9. Roadmap
 
-The detailed, step-by-step plan is in [ROADMAP.md](ROADMAP.md). The list below
-is the original high-level outline.
+The detailed, step-by-step plan is in [ROADMAP.md](ROADMAP.md); its first
+milestone is the pilot (FAQ plus lead capture, ADR 0009). The list below is
+the original high-level outline.
 
 - [ ] LLM provider plug-ins (Mistral, OpenAI, Ollama)
 - [ ] FastAPI gateway + WebSocket streaming (streaming enters here, not in the port)

@@ -15,6 +15,7 @@ considered, the decision, and what follows from it.
 | [0006](0006-config-and-texts.md) | Config validation, tenant texts, dependencies, dead code | Accepted |
 | [0007](0007-conversation-tests.md) | Conversation regression tests | Accepted |
 | [0008](0008-gateway-and-sessions.md) | Gateway, session store, tenant runtime | Accepted |
+| [0009](0009-data-collection-and-outputs.md) | Data collection (`form`) department and output connectors (`webhook`) | Accepted |
 
 The implementation order is in [../ROADMAP.md](../ROADMAP.md). Decisions that
 depend on business preferences are in
