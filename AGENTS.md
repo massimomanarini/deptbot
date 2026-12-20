@@ -108,6 +108,9 @@ The target architecture is decided in `docs/adr/` and sequenced in
   configs are validated by the Pydantic models in `config.py`; `load_tenant`
   raises `ConfigError` with the file, the department and the key. After
   editing a config, run `deptbot validate configs/*.yaml`.
+- `docs/guida/` is the Italian guide for non-developers; every YAML block in
+  it must stay valid (tests/test_guide.py). Update it when a config key it
+  shows changes.
 - Public docs in English; README is the entry point, docs/DESIGN.md is the
   rationale, docs/adr/ holds the decisions, docs/ROADMAP.md the plan,
   CLAUDE.md adds Claude Code operational context.

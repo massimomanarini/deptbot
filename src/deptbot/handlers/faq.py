@@ -4,7 +4,7 @@ import re
 from dataclasses import dataclass
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, field_validator
 
 from deptbot.config import DepartmentConfig, HandlerOptions, TenantConfig
 from deptbot.ports import ChatRequest, HandlerResult, Message
@@ -25,8 +25,25 @@ class FAQHandler:
     """
 
     class Options(HandlerOptions):
-        faq: list[tuple[str, str]] = Field(default_factory=list)  # (question, answer)
+        # each entry: ["question", "answer"] or {question: ..., answer: ...}
+        faq: list[tuple[str, str]] = Field(default_factory=list)
         match: Literal["keyword", "llm"] = "keyword"
+
+        @field_validator("faq", mode="before")
+        @classmethod
+        def _entries(cls, v):
+            if not isinstance(v, list):
+                return v
+            out = []
+            for entry in v:
+                if isinstance(entry, dict):
+                    unknown = set(entry) - {"question", "answer"}
+                    if unknown or set(entry) != {"question", "answer"}:
+                        raise ValueError("an FAQ entry needs exactly `question` and "
+                                         f"`answer` (got {sorted(entry)})")
+                    entry = (entry["question"], entry["answer"])
+                out.append(entry)
+            return out
 
     def __init__(self, dept: DepartmentConfig, config: TenantConfig):
         self.faq: list[tuple[str, str]] = dept.options.get("faq", [])

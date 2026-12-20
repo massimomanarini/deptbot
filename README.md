@@ -4,6 +4,10 @@ A minimal, config-driven Python framework for **multi-tenant website chatbots**.
 
 deptbot is built around a simple idea: one reusable core, one YAML file per client, and total freedom to swap any component for an external service when it makes sense.
 
+> **Guida in italiano** per configurare un chatbot con FAQ, raccolta
+> contatti e aggancio webhook/GET/POST, senza scrivere codice:
+> [docs/guida/README.md](docs/guida/README.md).
+
 ## Why deptbot
 
 - **Triage orchestrator**: the bot welcomes the user, classifies the request (with conversation history) and extracts core data (order id, email, ...), then hands off to a department.
