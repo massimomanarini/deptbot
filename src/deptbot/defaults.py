@@ -1,11 +1,11 @@
-"""Default LLM implementation: deterministic mock, zero dependencies.
+"""Default implementations: deterministic mock LLM, zero dependencies.
 
 Good for tests and demos. Register a real provider (mistral, openai, ollama,
 ...) in your own package:
 
     @register("llm", "mistral")
     class MistralLLM:
-        def complete(self, prompt, schema=None): ...
+        def chat(self, request): ...
 """
 
 from __future__ import annotations
@@ -13,12 +13,12 @@ from __future__ import annotations
 import re
 from dataclasses import fields, is_dataclass
 
-from deptbot.ports import Doc
+from deptbot.ports import ChatRequest, Doc, LLMResponse
 from deptbot.registry import register
 
-MOCK_REPLIES = [
-    "Risposta demo: tutto funziona. (Sostituisci LLMProvider con un provider reale.)"
-]
+MOCK_REPLY = "Risposta demo: tutto funziona. (Sostituisci LLMProvider con un provider reale.)"
+
+TRIAGE_FIELDS = {"department", "confidence", "core_data"}
 
 
 @register("vector_store", "in_memory")
@@ -49,17 +49,17 @@ class MockLLM:
     def __init__(self, config=None, *args, **kwargs):
         pass
 
-    def complete(self, prompt: str, schema: type | None = None):
-        if is_dataclass(schema) and "department" in {f.name for f in fields(schema)}:
-            return self._triage(prompt, schema)
-        return MOCK_REPLIES[0]
+    def chat(self, request: ChatRequest) -> LLMResponse:
+        if (is_dataclass(request.schema)
+                and TRIAGE_FIELDS <= {f.name for f in fields(request.schema)}):
+            return LLMResponse(content=self._triage(request, request.schema))
+        return LLMResponse(content=MOCK_REPLY)
 
     @staticmethod
-    def _triage(prompt: str, schema: type):
-        import re
-
-        m = re.search(r"Messaggio: ['\"](.*)['\"]", prompt)
-        msg = (m.group(1) if m else "").lower()
+    def _triage(request: ChatRequest, schema: type) -> object:
+        # classify on the LAST user message (which is the current one)
+        user_msgs = [m.content for m in request.messages if m.role == "user"]
+        msg = (user_msgs[-1] if user_msgs else "").lower()
         if "ordine" in msg or "spedizion" in msg:
             oid = re.search(r"\d{4,}", msg)
             return schema(
@@ -67,6 +67,6 @@ class MockLLM:
                 confidence=0.9,
                 core_data={"order_id": oid.group(0)} if oid else {},
             )
-        if "faq" in msg or "cost" in msg or "prezzo" in msg:
+        if "faq" in msg or "cost" in msg or "prezzo" in msg or "orari" in msg:
             return schema(department="faq", confidence=0.8, core_data={})
         return schema(department=None, confidence=0.1, core_data={})

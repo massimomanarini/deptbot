@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from deptbot.config import DepartmentConfig, TenantConfig
-from deptbot.ports import HandlerResult
+from deptbot.ports import ChatRequest, HandlerResult, Message
 from deptbot.registry import build, register
 from deptbot.session import Session
 
@@ -11,9 +11,9 @@ class RAGHandler:
     """RAG department: retrieval over a vector store + LLM synthesis.
 
     Requires the `vector_store` and `embedding` components in the tenant
-    config (e.g. qdrant_local, pgvector, or an external SaaS). The store is
-    not imported here: it is resolved from the registry, so each tenant can
-    pick its own implementation without touching the core.
+    config (e.g. in_memory, qdrant, pgvector, or an external SaaS). The store
+    is not imported here: it is resolved from the registry, so each tenant
+    can pick its own implementation without touching the core.
     """
 
     def __init__(self, dept: DepartmentConfig, config: TenantConfig):
@@ -28,8 +28,10 @@ class RAGHandler:
                 reply="Non ho trovato nulla nei documenti. Vuoi provare a riformulare?"
             )
         context = "\n---\n".join(d.text for d in docs)
-        reply = self.llm.complete(
-            f"Rispondi alla domanda dell'utente usando SOLO il contesto.\n\n"
-            f"Contesto:\n{context}\n\nDomanda: {query}"
-        )
-        return HandlerResult(reply=reply)
+        response = self.llm.chat(ChatRequest(messages=[
+            Message(role="system", content=(
+                "Rispondi alla domanda dell'utente usando SOLO il contesto."
+            )),
+            Message(role="user", content=f"Contesto:\n{context}\n\nDomanda: {query}"),
+        ]))
+        return HandlerResult(reply=response.content)
