@@ -100,7 +100,8 @@ Why sticky matters (the reference scenario):
 ```
 TRIAGE -> REPARTO (sticky) --exit phrase--> TRIAGE
               ^ every message stays here
-              +--transfer (topic change)--> TRIAGE (same message re-routed)
+              +--transfer (topic change)--> other department (same message)
+                                         or stays here (transfer declined)
 ```
 
 - In triage: low-confidence classification asks the user to rephrase; an
@@ -108,9 +109,15 @@ TRIAGE -> REPARTO (sticky) --exit phrase--> TRIAGE
 - On exit or transfer: core data is kept (clearable per tenant policy).
 - Exit phrases match **exactly** after normalization (lowercase, punctuation
   stripped), never by substring: "ho un altro ordine" is not an exit.
-- A transfer that re-classifies into the department we just came from falls
-  back to the low-confidence reply, so a handler that always transfers
-  cannot loop forever.
+- A transfer triages the same message with the current department removed
+  from the catalog. At most one transfer per message: if no other
+  department takes it, or that department transfers too, the transfer is
+  declined, the session stays where it was, and the reply is the tenant's
+  `out_of_scope_reply`. The pipeline is a bounded sequence, not a recursive
+  call, and the session is committed once at the end of the turn, so a
+  transfer can neither loop nor lose a sticky session (ADR 0002).
+- A non-sticky department is triaged on every message; the session keeps
+  it as the last department (for tracing) until another one is chosen.
 
 ## 5. Scenarios
 

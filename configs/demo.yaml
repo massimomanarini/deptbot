@@ -1,5 +1,6 @@
 tenant: negozio-demo
 welcome: "Ciao! Posso aiutarti con i tuoi ordini, oppure rispondere a domande generali."
+out_of_scope_reply: "Mi dispiace, su questo non posso aiutarti. Possiamo continuare da dove eravamo, oppure scrivi 'menu' per tornare al menu principale."
 components:
   llm: default
   vector_store: in_memory
