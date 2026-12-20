@@ -1,0 +1,30 @@
+tenant: negozio-demo
+welcome: "Ciao! Posso aiutarti con i tuoi ordini, oppure rispondere a domande generali."
+components:
+  llm: default
+  vector_store: in_memory
+
+departments:
+  - id: assistenza_ordini
+    handler: custom
+    description: "Stato e problemi con ordini e spedizioni"
+    examples:
+      - "dove è il mio ordine?"
+      - "la spedizione 12345 non è arrivata"
+    sticky: true
+    extract: [order_id, email]
+    exit_phrases: ["menu", "torna al menu", "altro"]
+
+  - id: faq
+    handler: faq
+    description: "Domande generali su prezzi, orari, costi"
+    sticky: false
+    faq:
+      - ["quanto costate?", "La demo di deptbot è gratuita: è un progetto open source."]
+      - ["quali sono gli orari?", "Siamo aperti dal lunedì al venerdì, 9-18."]
+      - ["come pago?", "Accettiamo carte e bonifico."]
+
+  - id: documentazione
+    handler: rag
+    description: "Informazioni dai documenti e manuali del prodotto"
+    collection: negozio-demo_docs

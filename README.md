@@ -1,0 +1,112 @@
+# deptbot
+
+A minimal, config-driven Python framework for **multi-tenant website chatbots**.
+
+deptbot is built around a simple idea: one reusable core, one YAML file per client, and total freedom to swap any component for an external service when it makes sense.
+
+## Why deptbot
+
+- **Triage orchestrator**: the bot welcomes the user, classifies the request and extracts core data (order id, email, ...), then hands off to a department.
+- **Sticky department sessions**: a conversation that enters a department (e.g. order support) *stays* in that department until the user explicitly leaves. No re-classification of every message, no context lost.
+- **Pluggable handlers**: each department picks its own logic: `faq` (Q/A matching), `rag` (vector store + LLM), `custom` (your Python code calling your client's APIs).
+- **Ports & adapters**: the core depends only on Protocols (`LLMProvider`, `VectorStore`, `EmbeddingProvider`, `MemoryStore`, `Handler`). Any concrete implementation registers by name and is selected per-tenant in config. Use an external vector DB for one client, a local one for another: same framework, zero core changes.
+
+## Architecture
+
+```
+Widget (embed JS)
+   |
+FastAPI gateway
+   |
+Orchestrator ---- triage: classify + extract core data ---> hands off
+   |                                                   (sticky session)
+   |-- Department: faq      (Q/A list)
+   |-- Department: rag       (vector store + LLM)
+   |-- Department: custom    (your code: orders, CRM, tickets...)
+   +-- exit intents hand control back to the orchestrator
+```
+
+## Quickstart
+
+```bash
+pip install -e ".[dev]"
+pytest
+python examples/run_demo.py            # interactive demo
+python examples/run_demo.py configs/demo.yaml
+```
+
+Example conversation with the built-in mock LLM:
+
+```
+Bot: Ciao! Posso aiutarti con i tuoi ordini...
+Tu:  dov'è il mio ordine 12345?
+Bot: Il tuo ordine 12345 risulta spedito, con consegna prevista martedi 22 dicembre.
+[stato: reparto=assistenza_ordini sticky=True core_data={'order_id': '12345'}]
+Tu:  e quando arriva?
+Bot: ... (still in assistenza_ordini: sticky session, no re-triage)
+Tu:  torna al menu
+Bot: Perfetto, ti riporto al menu principale. (back to triage)
+```
+
+## Tenant configuration (YAML)
+
+```yaml
+tenant: negozio-demo
+welcome: "Ciao! Posso aiutarti con i tuoi ordini..."
+components:
+  llm: default            # or: mistral, openai, ollama (your plug-in)
+  vector_store: in_memory # or: qdrant, pinecone, pgvector...
+
+departments:
+  - id: assistenza_ordini
+    handler: custom
+    sticky: true          # session stays here until explicit exit
+    extract: [order_id, email]
+    exit_phrases: ["menu", "torna al menu"]
+
+  - id: documentazione
+    handler: rag
+    collection: negozio-demo_docs
+
+  - id: faq
+    handler: faq
+    faq:
+      - ["quanto costate?", "La demo è gratuita."]
+```
+
+## Extending: register your own components
+
+```python
+from deptbot.registry import register
+
+@register("vector_store", "pinecone")
+class PineconeStore:
+    def upsert(self, tenant, docs): ...
+    def search(self, tenant, query, k=4): ...
+
+@register("llm", "mistral")
+class MistralLLM:
+    def complete(self, prompt, schema=None): ...
+```
+
+Then reference them in the tenant YAML (`vector_store: pinecone`). One client can use an external SaaS, another a local store: both run on the same core.
+
+## Design principles
+
+1. The core is small: session, orchestrator, registry, ports. Everything else is a component.
+2. No premature abstraction: a port exists only when two realistic implementations are in sight.
+3. Defaults are dependency-free (mock LLM, in-memory store) so the repo works out of the box.
+4. One process can serve many tenants; each tenant owns its config and data.
+
+## Roadmap
+
+- [ ] FastAPI gateway + WebSocket streaming
+- [ ] Web widget (embed script)
+- [ ] Real LLM provider plug-ins (Mistral, OpenAI, Ollama)
+- [ ] Vector store plug-ins (Qdrant, pgvector)
+- [ ] Redis/Postgres session store
+- [ ] Admin UI for tenant configs
+
+## License
+
+Apache 2.0 — see [LICENSE](LICENSE). This project includes a [NOTICE](NOTICE) file: if you distribute software that includes deptbot, keep the attribution notices.
