@@ -30,8 +30,10 @@ python examples/run_demo.py   # interactive demo with the mock LLM (needs PyYAML
 - **Handlers speak to the orchestrator only via HandlerResult flags**
   (`exit`, `transfer`, `core_data`). Never import orchestrator internals
   from a handler.
-- **Exit phrases must match exactly** (normalized: lowercase, punctuation
-  stripped), never by substring: "ho un altro ordine" is not an exit.
+- **Exit phrases are the orchestrator's job**, checked before the handler
+  for every department type, and must match exactly (normalized: lowercase,
+  punctuation stripped), never by substring: "ho un altro ordine" is not an
+  exit. FAQ no-match and empty RAG retrieval return `transfer=True`.
 - **The LLM port is conversation-based** (`chat(ChatRequest) -> LLMResponse`)
   with structured output via `schema` and optional tools. Streaming is
   intentionally not part of the port yet (see DESIGN.md decisions).

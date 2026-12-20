@@ -6,6 +6,8 @@ config, then lists user turns with the state expected after each one.
     config: configs/demo.yaml
     title: What the dialogue pins down
     xfail: "step 1.2: why it fails today"   # optional, strict
+    documents:                              # optional: seed RAG collections
+      negozio-demo_docs: ["deptbot è un framework per chatbot."]
     turns:
       - user: "ordine 12345"
         expect:
@@ -31,11 +33,12 @@ import pytest
 import yaml
 
 from deptbot import Session, bootstrap, load_tenant
+from deptbot.ports import Doc
 
 ROOT = Path(__file__).resolve().parent.parent
 DIALOGUES_DIR = Path(__file__).resolve().parent / "dialogues"
 
-FILE_KEYS = {"config", "title", "xfail", "turns"}
+FILE_KEYS = {"config", "title", "xfail", "documents", "turns"}
 TURN_KEYS = {"user", "expect"}
 EXPECT_KEYS = {"department", "sticky", "core_data", "reply_contains",
                "reply_not_contains"}
@@ -94,11 +97,29 @@ def _check(expect: dict, reply: str, session: Session) -> list[str]:
     return errors
 
 
+def _seed_documents(orch, config, documents: dict) -> None:
+    """Put the dialogue's documents in the store of each RAG department."""
+    seeded = set()
+    for dept in config.departments:
+        handler = orch.handler_for(dept)
+        collection = getattr(handler, "collection", None)
+        if collection in documents:
+            handler.store.upsert(collection, [
+                Doc(id=f"{collection}-{i}", text=text)
+                for i, text in enumerate(documents[collection])
+            ])
+            seeded.add(collection)
+    missing = set(documents) - seeded
+    if missing:
+        raise ValueError(f"no RAG department uses collection(s) {sorted(missing)}")
+
+
 @pytest.mark.parametrize("path", list(_params()))
 def test_dialogue(path: Path) -> None:
     data = _load(path)
     config = load_tenant(str(ROOT / data["config"]))
     orch = bootstrap(config)
+    _seed_documents(orch, config, data.get("documents") or {})
     session = Session(session_id=path.stem, tenant=config.tenant)
 
     transcript = []

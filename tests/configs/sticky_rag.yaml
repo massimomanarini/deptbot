@@ -1,0 +1,18 @@
+# Test tenant: the RAG department is sticky (roadmap step 1.4).
+tenant: test-sticky-rag
+welcome: "Ciao! Come posso aiutarti?"
+components:
+  llm: default
+  vector_store: in_memory
+
+departments:
+  - id: assistenza_ordini
+    handler: custom
+    description: "Stato e problemi con ordini e spedizioni"
+    sticky: true
+
+  - id: documentazione
+    handler: rag
+    description: "Informazioni dai documenti e manuali del prodotto"
+    sticky: true
+    collection: test-sticky-rag_docs

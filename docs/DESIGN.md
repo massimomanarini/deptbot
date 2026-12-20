@@ -60,8 +60,10 @@ Orchestrator
    |-- handoff: session enters a department (sticky or not)
    |-- sticky dispatch: messages go straight to the department, no re-triage
    |-- per-turn dispatch: non-sticky departments re-triage every message
+   |-- exit phrase: checked before any handler -> back to triage
    |-- transfer: handler signals "not my topic" -> re-triage the SAME message
-   +-- exit: handler signals exit -> back to triage for the next message
+   |             (FAQ: no match; RAG: nothing retrieved; custom: own logic)
+   +-- exit: handler signals "task finished" -> back to triage next message
 
 Department handlers (one per configured department):
    faq    -> Q/A list matching
@@ -107,8 +109,12 @@ TRIAGE -> REPARTO (sticky) --exit phrase--> TRIAGE
 - In triage: low-confidence classification asks the user to rephrase; an
   unknown department id degrades to the same reply (never a crash).
 - On exit or transfer: core data is kept (clearable per tenant policy).
-- Exit phrases match **exactly** after normalization (lowercase, punctuation
-  stripped), never by substring: "ho un altro ordine" is not an exit.
+- Exit phrases are checked by the orchestrator before the handler is
+  called, so every department type (FAQ, RAG, custom) can be left. They come
+  from the department's `exit_phrases`, else the tenant's (default: "menu",
+  "torna al menu", "esci"); the reply is the tenant's `exit_reply`. They
+  match **exactly** after normalization (lowercase, punctuation stripped),
+  never by substring: "ho un altro ordine" is not an exit.
 - A transfer triages the same message with the current department removed
   from the catalog. At most one transfer per message: if no other
   department takes it, or that department transfers too, the transfer is

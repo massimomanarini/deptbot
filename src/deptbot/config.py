@@ -11,6 +11,11 @@ from dataclasses import dataclass, field
 from typing import Any, Optional
 
 
+DEFAULT_EXIT_PHRASES = ("menu", "torna al menu", "esci")
+DEFAULT_EXIT_REPLY = ("Perfetto, ti riporto al menu principale. "
+                      "Dimmi pure su cosa posso aiutarti.")
+
+
 @dataclass
 class DepartmentConfig:
     id: str
@@ -19,7 +24,7 @@ class DepartmentConfig:
     examples: list[str] = field(default_factory=list)  # few-shot examples
     sticky: bool = False               # session stays here until explicit exit
     extract: list[str] = field(default_factory=list)   # core data fields
-    exit_phrases: list[str] = field(default_factory=list)
+    exit_phrases: list[str] = field(default_factory=list)  # else tenant's
     options: dict[str, Any] = field(default_factory=dict)  # handler-specific
 
     def __post_init__(self) -> None:
@@ -37,6 +42,10 @@ class TenantConfig:
     low_confidence_reply: str = "Non sono sicuro di aver capito, puoi riformulare?"
     # reply when a department says "not mine" and no other department takes it
     out_of_scope_reply: str = "Mi dispiace, su questo non posso aiutarti."
+    # exit phrases for departments that declare none, and the exit reply
+    exit_phrases: list[str] = field(
+        default_factory=lambda: list(DEFAULT_EXIT_PHRASES))
+    exit_reply: str = DEFAULT_EXIT_REPLY
     components: dict[str, str] = field(default_factory=dict)  # port -> impl name
     departments: list[DepartmentConfig] = field(default_factory=list)
 
@@ -78,6 +87,8 @@ def load_tenant(path: str) -> TenantConfig:
                                      "Non sono sicuro di aver capito, puoi riformulare?"),
         out_of_scope_reply=raw.get("out_of_scope_reply",
                                    "Mi dispiace, su questo non posso aiutarti."),
+        exit_phrases=raw.get("exit_phrases", list(DEFAULT_EXIT_PHRASES)),
+        exit_reply=raw.get("exit_reply", DEFAULT_EXIT_REPLY),
         components=raw.get("components", {}),
         departments=depts,
     )

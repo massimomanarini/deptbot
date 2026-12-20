@@ -2,10 +2,14 @@
 
 Every message goes through one bounded pipeline (ADR 0002, steps 3 to 6):
 
+0. Exit check: if the session is in a department and the normalized message
+   equals one of its exit phrases (else the tenant's), the session returns
+   to triage with the tenant's `exit_reply`. No handler is called.
 1. Route: in a sticky department, dispatch to it; otherwise triage
    (non-sticky departments are triaged on every message, core data is kept).
 2. Call the department's handler. It may signal:
-     exit=True     -> back to triage for the next message
+     exit=True     -> "my task is finished": back to triage for the next
+                      message, with the handler's reply
      transfer=True -> "not mine": triage THIS message again, with the
                       current department excluded
 3. At most one transfer per message. If no other department takes the
@@ -20,6 +24,7 @@ Everything else (answering) belongs to departments, not here.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field, replace
 
 from .config import DepartmentConfig, TenantConfig
@@ -28,7 +33,12 @@ from .registry import build, get
 from .session import Session
 
 CONFIDENCE_THRESHOLD = 0.5
-EXIT_SUFFIX = "\n\n(Torno al menu: dimmi pure su cosa posso aiutarti.)"
+
+
+def normalize(text: str) -> str:
+    """Lowercase, strip punctuation and collapse spaces: exit phrases match
+    exactly after this, never by substring."""
+    return " ".join(re.sub(r"[^\w\s]", " ", text.lower()).split())
 
 
 @dataclass
@@ -73,6 +83,11 @@ class Orchestrator:
 
     def handle(self, text: str, session: Session) -> str:
         session.add("user", text)
+
+        if self._is_exit(text, session):
+            outcome = _Outcome(self.config.exit_reply, None, False)
+            self._commit(session, outcome)
+            return outcome.reply
 
         current = (self.config.department(session.department)
                    if session.department and session.sticky else None)
@@ -122,6 +137,14 @@ class Orchestrator:
 
     # -- steps -------------------------------------------------------------------
 
+    def _is_exit(self, text: str, session: Session) -> bool:
+        dept = (self.config.department(session.department)
+                if session.department else None)
+        if dept is None:
+            return False
+        phrases = dept.exit_phrases or self.config.exit_phrases
+        return normalize(text) in {normalize(p) for p in phrases}
+
     def _accept(self, decision: TriageDecision,
                 exclude: str | None = None) -> DepartmentConfig | None:
         """The department the decision points to, if it may take the message."""
@@ -143,7 +166,7 @@ class Orchestrator:
                  triage_data: dict) -> _Outcome:
         core_data = {**triage_data, **(result.core_data or {})}
         if result.exit:
-            return _Outcome(result.reply + EXIT_SUFFIX, None, False, core_data)
+            return _Outcome(result.reply, None, False, core_data)
         return _Outcome(result.reply, dept.id, dept.sticky, core_data)
 
     def _commit(self, session: Session, outcome: _Outcome) -> None:

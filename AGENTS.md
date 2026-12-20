@@ -35,9 +35,14 @@ Guidance for AI coding agents (Claude Code, Cursor, etc.) working on deptbot.
      the current department excluded; at most one transfer per message; if
      no other department takes it, the session stays where it was and the
      reply is the tenant's `out_of_scope_reply`;
-   - `HandlerResult.exit=True` => back to triage for the next message;
+   - `HandlerResult.exit=True` => "my task is finished": back to triage for
+     the next message (exit phrases are not the handler's business);
    - `HandlerResult.core_data` => merged into the session by the orchestrator.
-6. Exit phrases match EXACTLY after normalization, never by substring.
+6. Exit phrases are checked by the orchestrator before any handler is
+   called (department `exit_phrases`, else the tenant's), for every handler
+   type, and match EXACTLY after normalization, never by substring. Built-in
+   handlers signal "not mine" with `transfer=True`: `faq` when no entry
+   matches, `rag` when retrieval is empty.
 7. Triage uses structured output: an LLMProvider must honor
    `ChatRequest.schema` (a dataclass type) and return an instance of it.
    The LLM port is conversation-based: build ChatRequest with the session

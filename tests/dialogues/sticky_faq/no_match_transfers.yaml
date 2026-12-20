@@ -1,6 +1,5 @@
 config: tests/configs/sticky_faq.yaml
 title: An order question inside a sticky FAQ reaches the order department
-xfail: "step 1.4: the FAQ handler never signals 'not mine'"
 turns:
   - user: "quanto costate?"
     expect:

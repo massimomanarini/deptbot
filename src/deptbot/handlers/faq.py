@@ -28,7 +28,5 @@ class FAQHandler:
                 best, score = reply, s
         if best:
             return HandlerResult(reply=best)
-        return HandlerResult(
-            reply="Non ho trovato una risposta tra le FAQ. "
-                  "Vuoi che ti passi a un altro reparto?",
-        )
+        # no match: "not mine", the orchestrator tries another department
+        return HandlerResult(reply="", transfer=True)
