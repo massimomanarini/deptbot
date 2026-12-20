@@ -121,8 +121,11 @@ the FAQ match is keyword-based; add an LLM for fuzzy matching later.
 ### S2 — Order support (business client)
 Config: `custom` handler, `sticky: true`, `extract: [order_id, email]`.
 The custom handler calls the client's order API. Core data arrives via the
-session (at triage or from any later message) so the user never repeats
-their order number.
+session (at triage or from a later message) so the user never repeats
+their order number; a newer order number replaces the stored one. Until
+declared slots (ADR 0003) the demo handler takes a number as an order id
+only next to an order cue ("ordine", "spedizione") or as a short answer
+right after it asked for the number, so a postcode is not an order.
 
 ### S3 — Documentation bot (RAG)
 Config: `rag` handler + a vector store component. The store is chosen per

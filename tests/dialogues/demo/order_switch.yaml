@@ -1,6 +1,5 @@
 config: configs/demo.yaml
 title: A new order number replaces the previous one
-xfail: "step 1.2: the stored order id takes precedence over the new one"
 turns:
   - user: "ordine 12345"
     expect:
