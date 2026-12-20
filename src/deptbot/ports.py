@@ -84,6 +84,32 @@ class MemoryStore(Protocol):
     def load(self, session_id: str) -> Any | None: ...
 
 
+@dataclass
+class OutputContext:
+    """Who is sending: used by outputs for templates and log lines."""
+    tenant: str
+    department: str
+    output: str  # the output's name in the tenant's `outputs:` section
+
+
+@dataclass
+class OutputResult:
+    ok: bool
+    error: str = ""  # short reason, never the record's content
+
+
+@runtime_checkable
+class Output(Protocol):
+    """Where collected data goes (ADR 0009): a webhook, later an email, ...
+
+    Built as `cls(options)` with the validated `Options` model of the
+    implementation. `send` must not raise for delivery problems: it returns
+    OutputResult(ok=False, error=...).
+    """
+
+    def send(self, record: dict[str, Any], context: OutputContext) -> OutputResult: ...
+
+
 @runtime_checkable
 class Handler(Protocol):
     """A department: the unit that answers user messages.

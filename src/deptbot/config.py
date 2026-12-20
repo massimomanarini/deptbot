@@ -6,7 +6,8 @@
   validated against the handler class's `Options` model (a HandlerOptions
   subclass). A handler without an `Options` model takes no options.
 - `load_tenant` imports the tenant's `plugins`, then checks that every
-  handler and component name is registered. Models built in Python get the
+  handler, component and output name is registered, and that departments
+  send only to declared outputs. Models built in Python get the
   structural checks only (unique ids, exit phrases for sticky departments).
 
 PyYAML is the only parser: hand-rolled YAML parsing is a bug factory.
@@ -50,6 +51,15 @@ class DepartmentConfig(BaseModel):
     options: dict[str, Any] = Field(default_factory=dict)  # handler's Options
 
 
+class OutputConfig(BaseModel):
+    """One entry of the tenant's `outputs:` section (ADR 0009)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    type: str = Field(min_length=1)  # registry name of an Output implementation
+    options: dict[str, Any] = Field(default_factory=dict)  # the output's Options
+
+
 class TenantConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -64,6 +74,7 @@ class TenantConfig(BaseModel):
     exit_phrases: list[str] = Field(default_factory=lambda: list(DEFAULT_EXIT_PHRASES))
     exit_reply: str = DEFAULT_EXIT_REPLY
     components: dict[str, str] = Field(default_factory=dict)  # port -> impl name
+    outputs: dict[str, OutputConfig] = Field(default_factory=dict)  # name -> output
     departments: list[DepartmentConfig] = Field(default_factory=list)
 
     @model_validator(mode="after")
@@ -123,6 +134,7 @@ def validate_tenant(raw: dict[str, Any], source: str = "<config>") -> TenantConf
 def _import_builtins() -> None:
     import deptbot.defaults  # registers the in_memory store and mock llm
     import deptbot.handlers  # noqa: F401  (registers faq, rag, custom)
+    import deptbot.outputs  # noqa: F401  (registers webhook)
 
 
 def _check_registry(config: TenantConfig) -> list[str]:
@@ -133,6 +145,14 @@ def _check_registry(config: TenantConfig) -> list[str]:
             get(port, name)
         except KeyError as e:
             errors.append(f"components.{port}: {e.args[0]}")
+    for name, output in config.outputs.items():
+        where = f"outputs.{name}"
+        try:
+            cls = get("output", output.type)
+        except KeyError as e:
+            errors.append(f"{where}: type: {e.args[0]}")
+            continue
+        errors += _validate_options(where, cls, output)
     for dept in config.departments:
         where = f"department {dept.id!r}"
         try:
@@ -140,18 +160,36 @@ def _check_registry(config: TenantConfig) -> list[str]:
         except KeyError as e:
             errors.append(f"{where}: handler: {e.args[0]}")
             continue
-        options_model = getattr(cls, "Options", None)
-        if options_model is None:
-            if dept.options:
-                errors.append(f"{where}: handler {dept.handler!r} takes no options "
-                              f"(got {sorted(dept.options)})")
-            continue
-        try:
-            dept.options = options_model.model_validate(dept.options).model_dump()
-        except ValidationError as e:
-            errors += [f"{where}: options.{_loc(err['loc'])}: {_msg(err)}"
-                       for err in e.errors()]
+        errors += _validate_options(where, cls, dept)
+        if not errors:
+            errors += _check_references(where, cls, dept, config)
     return errors
+
+
+def _validate_options(where: str, cls: type, item: Any) -> list[str]:
+    """Validate `item.options` against `cls.Options`, replacing them with the
+    validated values (defaults filled in)."""
+    options_model = getattr(cls, "Options", None)
+    if options_model is None:
+        if item.options:
+            return [f"{where}: {cls.__name__} takes no options (got {sorted(item.options)})"]
+        return []
+    try:
+        item.options = options_model.model_validate(item.options).model_dump()
+    except ValidationError as e:
+        return [f"{where}: options.{_loc(err['loc'])}: {_msg(err)}" for err in e.errors()]
+    return []
+
+
+def _check_references(where: str, cls: type, dept: DepartmentConfig,
+                      config: TenantConfig) -> list[str]:
+    """A handler may name the outputs it sends to (`output_refs`)."""
+    refs = getattr(cls, "output_refs", None)
+    if refs is None:
+        return []
+    return [f"{where}: output {name!r} is not declared in the tenant's outputs "
+            f"(declared: {sorted(config.outputs) or 'none'})"
+            for name in refs(dept.options) if name not in config.outputs]
 
 
 def _format(source: str, raw: dict[str, Any], e: ValidationError) -> str:
