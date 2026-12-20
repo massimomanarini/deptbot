@@ -1,0 +1,31 @@
+# CLAUDE.md
+
+Architecture rules and hard constraints live in AGENTS.md; this
+file adds the quick operational context for Claude Code.
+
+## Commands
+
+```bash
+pip install -e ".[dev]"       # PyYAML is the only runtime dependency
+python tests/test_sticky.py   # test suite, runs with zero extra deps (or: pytest)
+python examples/run_demo.py   # interactive demo with the mock LLM (needs PyYAML)
+```
+
+## What to watch out for
+
+- **Sticky semantics are the product.** A sticky session must never re-triage.
+  A non-sticky department re-triages on every message. `transfer=True` on a
+  HandlerResult re-triages the *current* message (user changed topic without
+  saying so). Details and rationale: docs/DESIGN.md, section 4.
+- **Handlers speak to the orchestrator only via HandlerResult flags**
+  (`exit`, `transfer`, `core_data`). Never import orchestrator internals
+  from a handler.
+- **Exit phrases must match exactly** (normalized: lowercase, punctuation
+  stripped), never by substring: "ho un altro ordine" is not an exit.
+- **The LLM port is conversation-based** (`chat(ChatRequest) -> LLMResponse`)
+  with structured output via `schema` and optional tools. Streaming is
+  intentionally not part of the port yet (see DESIGN.md decisions).
+- **`core_data` is not authentication.** Knowing an order id must not be
+  treated as being logged in; see the security note in DESIGN.md.
+- **Tests build configs programmatically**; only `load_tenant`/demo need
+  PyYAML. Keep it that way so the suite stays dependency-free.
