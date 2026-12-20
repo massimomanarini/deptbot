@@ -13,9 +13,10 @@ tests. Questions in `docs/OPEN_QUESTIONS.md` are for the project owner.
 ## Commands
 
 ```bash
-pip install -e ".[dev]"       # PyYAML is the only runtime dependency
-pytest                        # dialogues in tests/dialogues/ + a few unit tests
-python examples/run_demo.py   # interactive demo with the mock LLM (needs PyYAML)
+pip install -e ".[dev]"       # runtime deps: PyYAML, Pydantic
+pytest                        # dialogues in tests/dialogues/ + unit tests
+deptbot validate configs/*.yaml tests/configs/*.yaml   # after any config edit
+python examples/run_demo.py   # interactive demo with the mock LLM
 ```
 
 ## What to watch out for
@@ -37,6 +38,9 @@ python examples/run_demo.py   # interactive demo with the mock LLM (needs PyYAML
 - **The LLM port is conversation-based** (`chat(ChatRequest) -> LLMResponse`)
   with structured output via `schema` and optional tools. Streaming is
   intentionally not part of the port yet (see DESIGN.md decisions).
+- **Configs are strict.** Unknown keys fail to load (`stiky: true` is an
+  error, not an option). Handler settings go under `options:` and are
+  validated by the handler's `Options` model.
 - **`core_data` is not authentication.** Knowing an order id must not be
   treated as being logged in; see the security note in DESIGN.md.
 - **Behavior is tested with dialogues** (`tests/dialogues/<tenant>/*.yaml`)

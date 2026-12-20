@@ -1,4 +1,5 @@
-# Test tenant: the RAG department is sticky (roadmap step 1.4).
+# Test version: 1
+tenant: the RAG department is sticky (roadmap step 1.4).
 tenant: test-sticky-rag
 welcome: "Ciao! Come posso aiutarti?"
 components:
@@ -15,4 +16,5 @@ departments:
     handler: rag
     description: "Informazioni dai documenti e manuali del prodotto"
     sticky: true
-    collection: test-sticky-rag_docs
+    options:
+      collection: test-sticky-rag_docs

@@ -1,3 +1,4 @@
+version: 1
 tenant: negozio-demo
 welcome: "Ciao! Posso aiutarti con i tuoi ordini, oppure rispondere a domande generali."
 out_of_scope_reply: "Mi dispiace, su questo non posso aiutarti. Possiamo continuare da dove eravamo, oppure scrivi 'menu' per tornare al menu principale."
@@ -21,12 +22,14 @@ departments:
     handler: faq
     description: "Domande generali su prezzi, orari, costi"
     sticky: false
-    faq:
-      - ["quanto costate?", "La demo di deptbot è gratuita: è un progetto open source."]
-      - ["quali sono gli orari?", "Siamo aperti dal lunedì al venerdì, 9-18."]
-      - ["come pago?", "Accettiamo carte e bonifico."]
+    options:
+      faq:
+        - ["quanto costate?", "La demo di deptbot è gratuita: è un progetto open source."]
+        - ["quali sono gli orari?", "Siamo aperti dal lunedì al venerdì, 9-18."]
+        - ["come pago?", "Accettiamo carte e bonifico."]
 
   - id: documentazione
     handler: rag
     description: "Informazioni dai documenti e manuali del prodotto"
-    collection: negozio-demo_docs
+    options:
+      collection: negozio-demo_docs

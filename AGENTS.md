@@ -23,11 +23,15 @@ Guidance for AI coding agents (Claude Code, Cursor, etc.) working on deptbot.
 1. Core imports only `ports.py` protocols; concrete components are resolved
    via `registry.build(port, name)` from the tenant config.
 2. Do not add a new port unless two realistic implementations exist.
-3. Do not add runtime dependencies to the core; extras go in
-   `[project.optional-dependencies]` in pyproject.toml.
+3. The core's runtime dependencies are PyYAML and Pydantic v2 only. Do not
+   add others; extras go in `[project.optional-dependencies]` in
+   pyproject.toml.
 4. Handlers are constructed as `cls(dept, config)` where `dept` is a
-   DepartmentConfig and `config` a TenantConfig; unknown YAML keys on a
-   department arrive in `dept.options`.
+   DepartmentConfig and `config` a TenantConfig. Handler settings live under
+   the department's `options:` key; a handler declares them in a nested
+   `Options(HandlerOptions)` model and reads the validated values from
+   `dept.options`. Tenant and department models forbid unknown keys: never
+   loosen that to make a config load.
 5. Routing semantics (the product's core feature, see docs/DESIGN.md):
    - sticky department => never re-triage while the session is there;
    - non-sticky department => re-triage every message;
@@ -81,9 +85,11 @@ The target architecture is decided in `docs/adr/` and sequenced in
 
 ## Conventions
 
-- Python >= 3.10. Runtime dependencies: PyYAML only. The hand-rolled YAML
+- Python >= 3.10. Runtime dependencies: PyYAML and Pydantic. The hand-rolled YAML
   fallback parser was removed on purpose: hand-parsing YAML is a bug factory;
-  configs are validated in `config.py` with clear ValueError messages.
+  configs are validated by the Pydantic models in `config.py`; `load_tenant`
+  raises `ConfigError` with the file, the department and the key. After
+  editing a config, run `deptbot validate configs/*.yaml`.
 - Public docs in English; README is the entry point, docs/DESIGN.md is the
   rationale, docs/adr/ holds the decisions, docs/ROADMAP.md the plan,
   CLAUDE.md adds Claude Code operational context.

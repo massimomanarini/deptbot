@@ -29,7 +29,8 @@ Orchestrator ---- triage: classify + extract core data ---> hands off
 ## Quickstart
 
 ```bash
-pip install -e ".[dev]"         # PyYAML is the only runtime dependency
+pip install -e ".[dev]"         # runtime deps: PyYAML, Pydantic
+deptbot validate configs/*.yaml # check tenant configs
 pytest                          # conversation dialogues + unit tests
 python examples/run_demo.py     # interactive demo
 ```
@@ -50,6 +51,7 @@ Bot: Perfetto, ti riporto al menu principale. (back to triage)
 ## Tenant configuration (YAML)
 
 ```yaml
+version: 1
 tenant: negozio-demo
 welcome: "Ciao! Posso aiutarti con i tuoi ordini..."
 low_confidence_reply: "Non sono sicuro di aver capito, puoi riformulare?"
@@ -69,13 +71,15 @@ departments:
 
   - id: documentazione
     handler: rag
-    collection: negozio-demo_docs
+    options:
+      collection: negozio-demo_docs
 
   - id: faq
     handler: faq
     sticky: false         # every message re-triaged
-    faq:
-      - ["quanto costate?", "La demo è gratuita."]
+    options:              # handler settings, validated by the handler
+      faq:
+        - ["quanto costate?", "La demo è gratuita."]
 ```
 
 ## Extending: register your own components
@@ -93,13 +97,13 @@ class MistralLLM:
     def chat(self, request): ...   # ChatRequest -> LLMResponse
 ```
 
-Then reference them in the tenant YAML (`vector_store: pinecone`). One client can use an external SaaS, another a local store: both run on the same core.
+Then reference them in the tenant YAML (`vector_store: pinecone`) and list the module that registers them under `plugins:` so `load_tenant` and `deptbot validate` import it. One client can use an external SaaS, another a local store: both run on the same core.
 
 ## Design principles
 
 1. The core is small: session, orchestrator, registry, ports. Everything else is a component.
 2. No premature abstraction: a port exists only when two realistic implementations are in sight.
-3. Defaults are dependency-free (mock LLM, in-memory store) PyYAML is the only runtime dependency (tenant configs). Behavior is pinned by conversation tests: YAML dialogues in `tests/dialogues/` run against the shipped configs.
+3. Defaults need no services or keys (mock LLM, in-memory store); the runtime dependencies are PyYAML and Pydantic. Tenant configs are strict: an unknown key is a load error, and `deptbot validate` runs the same checks in CI. Behavior is pinned by conversation tests: YAML dialogues in `tests/dialogues/` run against the shipped configs.
 4. One process can serve many tenants; each tenant owns its config and data.
 5. Knowing an order id is NOT authentication: see the security note in docs/DESIGN.md before any production deployment.
 

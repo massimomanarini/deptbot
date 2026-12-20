@@ -1,4 +1,5 @@
-# Test tenant: the FAQ department is sticky (roadmap step 1.4).
+# Test version: 1
+tenant: the FAQ department is sticky (roadmap step 1.4).
 tenant: test-sticky-faq
 welcome: "Ciao! Come posso aiutarti?"
 components:
@@ -17,6 +18,7 @@ departments:
     description: "Domande generali su prezzi, orari, costi"
     sticky: true
     exit_phrases: ["menu", "torna al menu"]
-    faq:
-      - ["quanto costate?", "La demo di deptbot è gratuita: è un progetto open source."]
-      - ["quali sono gli orari?", "Siamo aperti dal lunedì al venerdì, 9-18."]
+    options:
+      faq:
+        - ["quanto costate?", "La demo di deptbot è gratuita: è un progetto open source."]
+        - ["quali sono gli orari?", "Siamo aperti dal lunedì al venerdì, 9-18."]

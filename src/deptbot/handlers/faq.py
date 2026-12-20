@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import re
 
-from deptbot.config import DepartmentConfig, TenantConfig
+from pydantic import Field
+
+from deptbot.config import DepartmentConfig, HandlerOptions, TenantConfig
 from deptbot.ports import HandlerResult
 from deptbot.registry import register
 from deptbot.session import Session
@@ -12,9 +14,12 @@ from deptbot.session import Session
 class FAQHandler:
     """Answers from a simple list of question/answer pairs.
 
-    Matching is keyword-based for the demo; swap in an embedding match by
-    providing options.embeddings: true and a vector_store component.
+    Matching is keyword-based for the demo. Settings come from the
+    department's `options:` key, validated against `Options`.
     """
+
+    class Options(HandlerOptions):
+        faq: list[tuple[str, str]] = Field(default_factory=list)  # (question, answer)
 
     def __init__(self, dept: DepartmentConfig, config: TenantConfig):
         self.faq: list[tuple[str, str]] = dept.options.get("faq", [])
