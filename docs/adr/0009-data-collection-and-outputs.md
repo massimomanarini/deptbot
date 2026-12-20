@@ -39,6 +39,7 @@ output connector.
   exit_phrases: ["annulla", "menu"]
   options:
     intro: "Volentieri! Ti faccio qualche domanda veloce."
+    extract: llm              # or: simple
     fields:
       - {name: nome,     ask: "Come ti chiami?",            type: text}
       - {name: email,    ask: "A quale email ti scriviamo?", type: email}
@@ -72,9 +73,21 @@ output connector.
   with an exit phrase therefore abandons the form, and nothing is sent.
 - When the form ends (sent, refused or failed) the handler returns
   `exit=True` and clears its progress: the next message goes back to triage.
-- The handler never interprets free text beyond the field being asked. No
-  LLM call is needed. A later step may let an LLM pre-fill fields from an
-  earlier message (ADR 0003); the validation stays in code.
+- **Who reads the user's answers** is set by `extract:`:
+  - `llm` (the default with a real provider): the conversation is
+    natural. On every turn the model reads the user's message and returns,
+    as structured output, the values of any fields it finds there ("sono
+    Anna, scrivetemi a anna@example.com" fills two fields at once). The
+    message that started the form (for example "vorrei un preventivo,
+    sono Anna") is read too.
+  - `simple`: the answer is taken as the value of the field just asked.
+    Deterministic, no LLM call; used by the tests and as a fallback.
+
+  In both modes **the code, not the model, decides**: every value is
+  validated in code before it is kept, the next question is the next missing
+  field's `ask` text, and consent and confirmation are fixed texts with a
+  yes/no answer read in code. The model can only propose field values; it
+  never decides that data is sent.
 
 ### An `output` port and a `webhook` connector
 
@@ -138,5 +151,9 @@ reviewed externally (Q8).
 - The form's state lives in `core_data`, which ADR 0003 will turn into
   declared slots. When that lands, the form's fields become slots and the
   `form:` key goes away; the YAML of a form does not change.
-- Real clients' configs (FAQ contents, prices, webhook URLs) are not kept in
-  this public repository. The repository ships an invented example tenant.
+- The pilot is built in this public repository with invented data provided
+  by the project owner. Secrets (API keys, webhook tokens) live only in
+  environment variables.
+- A practical guide in Italian, for people who are not developers, explains
+  how to run the bot and how to fill each part of a tenant config: FAQ, data
+  collection, and the output connection.

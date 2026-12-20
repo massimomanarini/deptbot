@@ -22,12 +22,13 @@ Still open: Q1 and Q2 (which vendor, within the EU), Q4, Q5, Q6.
 ## Pilot (milestone M0), asked 2026-12-20
 
 The first real client is a website selling fast, lightweight websites: FAQ on
-price, features and delivery times, then a lead sent to a webhook. The
-client's details are not recorded in this public repository. Questions for
-the owner, with the default the code uses until they are answered:
+price, features and delivery times, then a lead sent to a webhook. The owner
+decided (2026-12-20) to build the pilot in this public repository with
+invented data. Questions for the owner, with the default the code uses until
+they are answered:
 
-- **P-a FAQ contents** (prices, delivery times, features). Default: the
-  invented example tenant. Goes in the client's private config.
+- **P-a FAQ contents** (prices, delivery times, features). The owner is
+  providing invented data.
 - **P-b Lead fields.** Default: name and email required, phone and message
   optional.
 - **P-c Webhook address and format.** Default: POST with a JSON body; GET
@@ -56,7 +57,7 @@ already allows it.
 
 ## Q2 — Where will it be hosted?
 
-Blocks: steps P.7, 6.4 and 7.1 (persistent stores).
+Blocks: steps P.8, 6.4 and 7.1 (persistent stores).
 Constraint (decided): EU region, EU-based or EU-contracted provider.
 Still open: which provider and which shape.
 Recommendation: one server in the EU, Docker Compose, PostgreSQL with

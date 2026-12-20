@@ -44,9 +44,9 @@ keep their numbers; the milestones say in which order they are worked.
 ## Pilot phase — FAQ and lead capture (milestone M0)
 
 ADR 0009, plus the minimum of ADR 0001 and ADR 0008. Steps P.1 to P.6 are
-generic framework code; the client's own config, FAQ contents and webhook
-address live in a private repository, never here. This repository ships an
-invented example tenant, `configs/agenzia-demo.yaml`.
+generic framework code. The pilot tenant is built in this repository with
+invented data from the project owner (`configs/agenzia-demo.yaml`); secrets
+live only in environment variables.
 
 Deferred until after the pilot, because the pilot does not need them: 2.2
 (texts out of the core: the pilot is Italian only), 2.3, 2.4 (scripted LLM:
@@ -65,11 +65,15 @@ Config tests: unknown output type, form pointing to an undeclared output.
 ### P.2 `form` handler
 
 ADR 0009. Fields with types and validation, optional fields, consent,
-confirmation, submit through an output, `exit=True` at the end.
+confirmation, submit through an output, `exit=True` at the end, extraction
+`simple` and `llm` (the model proposes field values as structured output,
+the code validates them and asks the next question).
 Dialogues on a test tenant with a recording output: happy path, invalid
 email asked again, optional field skipped, consent refused (nothing sent),
 confirmation "no" restarts, "annulla" abandons (nothing sent), output failure
-gives the `failed` text, a form re-entered later starts over.
+gives the `failed` text, a form re-entered later starts over. Unit tests with
+an LLM double for `extract: llm`: two fields in one message, an invalid value
+proposed by the model is not kept, fields given in the first message.
 
 ### P.3 Example tenant: web agency FAQ plus lead
 
@@ -107,10 +111,19 @@ Step 7.4: one script tag, chat bubble, session, menu button, notice that the
 user is talking to an automated assistant with the privacy link.
 Test: a page served by the gateway in development mode.
 
-### P.7 Deployment — needs decision (Q2)
+### P.7 Guide in Italian
 
-Container image, configs and plug-ins mounted from the client's private
-repository, secrets from the environment, EU hosting.
+`docs/guida/`: a practical guide for people who are not developers. How to
+download and start the bot, then one section per part of the tenant config:
+FAQ (where questions and answers go), data collection (which fields, how the
+model asks for them, consent), the output connection (GET, POST or webhook,
+the URL, the parameter mapping, where the secrets go). Every example in the
+guide is a config that `deptbot validate` accepts, checked by a test.
+
+### P.8 Deployment — needs decision (Q2)
+
+Container image, configs and plug-ins mounted or baked in, secrets from the
+environment, EU hosting.
 
 ---
 
@@ -409,7 +422,7 @@ store and provider adapters.
 
 ## Critical path
 
-M0 (pilot): `P.1 → P.2 → P.3 → P.4 → P.5 → P.6 → P.7`
+M0 (pilot): `P.1 → P.2 → P.3 → P.4 → P.5 → P.6 → P.7 → P.8`
 
 M1: `1.1 → 1.2, 1.3 → 1.4 → 2.1 → 2.4 → 2.5 → 3.1 → 3.2 → 3.4 → 6.1 → 6.2 → 6.3 → 5.2 → 7.1 → 7.2`
 
