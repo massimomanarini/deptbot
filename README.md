@@ -6,10 +6,10 @@ deptbot is built around a simple idea: one reusable core, one YAML file per clie
 
 ## Why deptbot
 
-- **Triage orchestrator**: the bot welcomes the user, classifies the request and extracts core data (order id, email, ...), then hands off to a department.
-- **Sticky department sessions**: a conversation that enters a department (e.g. order support) *stays* in that department until the user explicitly leaves. No re-classification of every message, no context lost.
+- **Triage orchestrator**: the bot welcomes the user, classifies the request (with conversation history) and extracts core data (order id, email, ...), then hands off to a department.
+- **Sticky department sessions**: a conversation that enters a department (e.g. order support) *stays* in that department until the user explicitly leaves; a handler can also `transfer` a message back to triage when the user changes topic. No context lost.
 - **Pluggable handlers**: each department picks its own logic: `faq` (Q/A matching), `rag` (vector store + LLM), `custom` (your Python code calling your client's APIs).
-- **Ports & adapters**: the core depends only on Protocols (`LLMProvider`, `VectorStore`, `EmbeddingProvider`, `MemoryStore`, `Handler`). Any concrete implementation registers by name and is selected per-tenant in config. Use an external vector DB for one client, a local one for another: same framework, zero core changes.
+- **Ports & adapters**: the core depends only on Protocols (`LLMProvider` with conversation-based `chat()`, `VectorStore`, `EmbeddingProvider`, `MemoryStore`, `Handler`). Any concrete implementation registers by name and is selected per-tenant in config. Use an external vector DB for one client, a local one for another: same framework, zero core changes.
 
 ## Architecture
 
@@ -20,19 +20,18 @@ FastAPI gateway
    |
 Orchestrator ---- triage: classify + extract core data ---> hands off
    |                                                   (sticky session)
-   |-- Department: faq      (Q/A list)
+   |-- Department: faq      (Q/A list, re-triages per turn)
    |-- Department: rag       (vector store + LLM)
    |-- Department: custom    (your code: orders, CRM, tickets...)
-   +-- exit intents hand control back to the orchestrator
+   +-- exit / transfer intents hand control back to the orchestrator
 ```
 
 ## Quickstart
 
 ```bash
-pip install -e ".[dev]"
-pytest
-python examples/run_demo.py            # interactive demo
-python examples/run_demo.py configs/demo.yaml
+pip install -e ".[dev]"         # PyYAML is the only runtime dependency
+pytest                          # or: python tests/test_sticky.py (no deps needed)
+python examples/run_demo.py     # interactive demo
 ```
 
 Example conversation with the built-in mock LLM:
@@ -60,7 +59,7 @@ components:
 departments:
   - id: assistenza_ordini
     handler: custom
-    sticky: true          # session stays here until explicit exit
+    sticky: true          # session stays here until an exact exit phrase
     extract: [order_id, email]
     exit_phrases: ["menu", "torna al menu"]
 
@@ -70,6 +69,7 @@ departments:
 
   - id: faq
     handler: faq
+    sticky: false         # every message re-triaged
     faq:
       - ["quanto costate?", "La demo è gratuita."]
 ```
@@ -86,7 +86,7 @@ class PineconeStore:
 
 @register("llm", "mistral")
 class MistralLLM:
-    def complete(self, prompt, schema=None): ...
+    def chat(self, request): ...   # ChatRequest -> LLMResponse
 ```
 
 Then reference them in the tenant YAML (`vector_store: pinecone`). One client can use an external SaaS, another a local store: both run on the same core.
@@ -95,14 +95,18 @@ Then reference them in the tenant YAML (`vector_store: pinecone`). One client ca
 
 1. The core is small: session, orchestrator, registry, ports. Everything else is a component.
 2. No premature abstraction: a port exists only when two realistic implementations are in sight.
-3. Defaults are dependency-free (mock LLM, in-memory store) so the repo works out of the box.
+3. Defaults are dependency-free (mock LLM, in-memory store) and the test suite runs with zero dependencies; PyYAML is the only runtime dependency (tenant configs).
 4. One process can serve many tenants; each tenant owns its config and data.
+5. Knowing an order id is NOT authentication: see the security note in docs/DESIGN.md before any production deployment.
+
+See [docs/DESIGN.md](docs/DESIGN.md) for the full rationale, scenarios and decision log, and [AGENTS.md](AGENTS.md) / [CLAUDE.md](CLAUDE.md) for contribution rules.
 
 ## Roadmap
 
+- [ ] LLM provider plug-ins (Mistral, OpenAI, Ollama)
 - [ ] FastAPI gateway + WebSocket streaming
 - [ ] Web widget (embed script)
-- [ ] Real LLM provider plug-ins (Mistral, OpenAI, Ollama)
+- [ ] AuthGateway port + GDPR session policy
 - [ ] Vector store plug-ins (Qdrant, pgvector)
 - [ ] Redis/Postgres session store
 - [ ] Admin UI for tenant configs
