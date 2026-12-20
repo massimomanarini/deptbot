@@ -3,6 +3,13 @@
 Architecture rules and hard constraints live in AGENTS.md; this
 file adds the quick operational context for Claude Code.
 
+## Before you start
+
+Read `docs/ROADMAP.md` and find the step you were asked to do. Read the ADRs
+it cites in `docs/adr/`. The ADRs describe the target; AGENTS.md describes
+the code today. Implement exactly one step, starting from its conversation
+tests. Questions in `docs/OPEN_QUESTIONS.md` are for the project owner.
+
 ## Commands
 
 ```bash

@@ -103,6 +103,9 @@ See [docs/DESIGN.md](docs/DESIGN.md) for the full rationale, scenarios and decis
 
 ## Roadmap
 
+Architecture decisions: [docs/adr/](docs/adr/README.md). Step-by-step plan:
+[docs/ROADMAP.md](docs/ROADMAP.md).
+
 - [ ] LLM provider plug-ins (Mistral, OpenAI, Ollama)
 - [ ] FastAPI gateway + WebSocket streaming
 - [ ] Web widget (embed script)

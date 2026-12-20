@@ -42,10 +42,34 @@ Guidance for AI coding agents (Claude Code, Cursor, etc.) working on deptbot.
 9. Keep the test suite runnable with zero dependencies (programmatic
    configs); PyYAML is used only by `load_tenant` and the demo.
 
+## Working process
+
+The target architecture is decided in `docs/adr/` and sequenced in
+`docs/ROADMAP.md`. The hard rules above describe the code as it is today.
+
+10. Work on one roadmap step per pull request, in order, and only from ADRs
+    whose status is `Accepted`. Do not widen a step; note anything else you
+    find in the PR description.
+11. When a step implements an ADR that replaces a hard rule above, update the
+    rule in the same PR. Rules and code must never disagree.
+12. Fix a bug test-first: add the conversation test that reproduces it, see it
+    fail, then fix it. A new behavior ships with its conversation test
+    (docs/adr/0007-conversation-tests.md).
+13. Never edit, weaken, skip or delete an existing test to make a change
+    pass. If an expectation is wrong, say which one and why in the PR
+    description and point to the ADR or owner decision behind it.
+14. Do not decide anything listed in `docs/OPEN_QUESTIONS.md`. Stop and ask.
+15. Exit, transfer, loop limits and every session change belong to the
+    orchestrator. Do not add routing logic, keyword lists about other
+    departments, or user-facing text to a handler or to the core.
+16. Permissions are enforced in code. Never rely on a prompt to stop the
+    model from reading or doing something.
+
 ## Conventions
 
 - Python >= 3.10. Runtime dependencies: PyYAML only. The hand-rolled YAML
   fallback parser was removed on purpose: hand-parsing YAML is a bug factory;
   configs are validated in `config.py` with clear ValueError messages.
 - Public docs in English; README is the entry point, docs/DESIGN.md is the
-  rationale, CLAUDE.md adds Claude Code operational context.
+  rationale, docs/adr/ holds the decisions, docs/ROADMAP.md the plan,
+  CLAUDE.md adds Claude Code operational context.
