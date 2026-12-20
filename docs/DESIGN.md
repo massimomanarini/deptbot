@@ -33,9 +33,9 @@ Three principles drive everything:
 | Department | config | A "reparto": order support, FAQ, documentation, ... |
 | Handler | code | The logic of a department (`faq`, `rag`, `custom`). |
 | Session | core | Per-conversation state: current department, sticky flag, core data, history. |
-| Core data | session | Key facts extracted at triage (order_id, email, ...) carried into departments. |
-| Triage | orchestrator | Classify the first message + extract core data + pick a department. |
-| Sticky session | orchestrator | A conversation that entered a department stays there until explicit exit. |
+| Core data | session | Key facts extracted at triage or later (order_id, email, ...) carried across turns. |
+| Triage | orchestrator | Classify a message against departments + extract core data. |
+| Sticky session | orchestrator | A conversation that entered a department stays there until an explicit exit or transfer. |
 | Port | core | A Protocol the core depends on; implementations register by name. |
 | Registry | core | Maps (port, name) -> class; config selects implementations by name. |
 
@@ -47,11 +47,14 @@ Widget (embed JS)  (per client)
 FastAPI gateway    (one process, many tenants)
    |
 Orchestrator
-   |-- triage: LLM classifies message against departments (structured output)
+   |-- triage: LLM classifies message against departments (structured output,
+   |           with the conversation history for context)
    |           + extracts core data
-   |-- handoff: session enters a department (optionally sticky)
+   |-- handoff: session enters a department (sticky or not)
    |-- sticky dispatch: messages go straight to the department, no re-triage
-   +-- exit: department signals exit (or user exit phrase) -> back to triage
+   |-- per-turn dispatch: non-sticky departments re-triage every message
+   |-- transfer: handler signals "not my topic" -> re-triage the SAME message
+   +-- exit: handler signals exit -> back to triage for the next message
 
 Department handlers (one per configured department):
    faq    -> Q/A list matching
@@ -64,13 +67,16 @@ Ports (Protocols in ports.py), resolved via registry from tenant config:
 
 ## 4. The sticky session pattern
 
-The central behavioral decision. Two routing models exist:
+The central behavioral decision. Three routing models coexist:
 
-- **Per-turn triage** (orchestrator classifies every message): right for
-  one-shot departments like generic FAQ, but expensive and fragile mid-task.
-- **Sticky department** (the default for business departments): the
-  orchestrator runs only at the start (classify + extract core data) and on
-  exit. Everything in between belongs to the department.
+- **Per-turn triage** (`sticky: false`, the default): every message is
+  classified again. Right for one-shot departments like generic FAQ; core
+  data survives across turns so nothing is lost.
+- **Sticky department** (`sticky: true`): the orchestrator runs only at the
+  start (classify + extract core data) and on exit/transfer. Everything in
+  between belongs to the department.
+- **Transfer** (`HandlerResult.transfer=True`): the user changed topic
+  without saying so; the current message is re-triaged immediately.
 
 Why sticky matters (the reference scenario):
 
@@ -79,21 +85,25 @@ Why sticky matters (the reference scenario):
 > support department, where the user is effectively "logged in": every
 > follow-up ("and when does it arrive?", "can I change the address?") is
 > answered by that department directly, without re-classification, without
-> losing context. Only an explicit exit ("back to the menu") hands control
-> back to the orchestrator.
-
-Sticky is **declared per department** in config (`sticky: true`), so a
-tenant can mix sticky business departments with stateless FAQ departments.
+> losing context. Only an explicit exit ("back to the menu") or a topic
+> change (transfer) hands control back to the orchestrator.
 
 ### Session state machine
 
 ```
-ACCOGLIENZA -> TRIAGE -> REPARTO (sticky) --exit phrase--> TRIAGE
-                              ^ every message stays here
+TRIAGE -> REPARTO (sticky) --exit phrase--> TRIAGE
+              ^ every message stays here
+              +--transfer (topic change)--> TRIAGE (same message re-routed)
 ```
 
-- In triage: low-confidence classification asks the user to rephrase.
-- On exit: core data is kept (can be cleared per tenant policy if needed).
+- In triage: low-confidence classification asks the user to rephrase; an
+  unknown department id degrades to the same reply (never a crash).
+- On exit or transfer: core data is kept (clearable per tenant policy).
+- Exit phrases match **exactly** after normalization (lowercase, punctuation
+  stripped), never by substring: "ho un altro ordine" is not an exit.
+- A transfer that re-classifies into the department we just came from falls
+  back to the low-confidence reply, so a handler that always transfers
+  cannot loop forever.
 
 ## 5. Scenarios
 
@@ -104,7 +114,8 @@ the FAQ match is keyword-based; add an LLM for fuzzy matching later.
 ### S2 — Order support (business client)
 Config: `custom` handler, `sticky: true`, `extract: [order_id, email]`.
 The custom handler calls the client's order API. Core data arrives via the
-session, so the user never repeats their order number.
+session (at triage or from any later message) so the user never repeats
+their order number.
 
 ### S3 — Documentation bot (RAG)
 Config: `rag` handler + a vector store component. The store is chosen per
@@ -136,7 +147,7 @@ class PineconeStore:            # must satisfy the VectorStore Protocol
 
 @register("llm", "mistral")
 class MistralLLM:
-    def complete(self, prompt, schema=None): ...
+    def chat(self, request): ...   # ChatRequest -> LLMResponse
 ```
 
 Select it in one tenant's YAML:
@@ -160,12 +171,28 @@ Rules of thumb:
   Pinecone, for that one Qdrant" without forking the framework.
 - **Why YAML per tenant?** Deployment for a new client should be a file, not
   a code change. YAML is reviewable, diffable, and handable to non-devs.
+- **Why a conversation-based LLM port (v2)?** The first port
+  (`complete(prompt, schema)`) was too poor for a chatbot: no history, no
+  tools. The port is now `chat(ChatRequest) -> LLMResponse` with messages,
+  structured output and optional tools, because triage needs conversation
+  context ("e quando arriva?" is unclassifiable without history) and custom
+  handlers will want tool calling. **Streaming is deliberately not in the
+  port**: it is a gateway delivery concern, and by our own rule no second
+  implementation needs it yet; a plug-in may expose streaming as an extra.
 - **Why structured output for triage?** The classifier must return a strict
   contract (department, confidence, core_data) or routing becomes fragile.
   Any LLM provider plugged in must honor the `schema` argument.
-- **Why dependency-free defaults?** The repo must clone-and-run: mock LLM
-  and in-memory store make tests and demo work with nothing installed
-  beyond Python. Real components are opt-in.
+- **Why exact-match exit phrases and a transfer flag?** Substring matching
+  made "ho un altro ordine" exit the department — a real class of bug. Exact
+  match plus transfer handles both explicit exits and silent topic changes.
+- **Why did the hand-rolled YAML fallback parser get removed?** It was a
+  bug factory (inline lists, quotes, nested items all bit us once). PyYAML
+  is a tiny, ubiquitous dependency; `load_tenant` validates the config and
+  raises clear errors. The test suite builds configs programmatically so
+  it still runs with zero dependencies installed.
+- **Why dependency-free defaults?** The core must clone-and-run: mock LLM
+  and in-memory store make the test suite and (almost) the demo work with
+  nothing installed beyond Python. Real components are opt-in.
 - **Why not Rasa/Botpress?** Those are good platforms; deptbot exists to own
   the triage/sticky/multi-tenant lifecycle in a small codebase you can read
   in an afternoon, and to swap any piece for an external service on demand.
@@ -173,22 +200,39 @@ Rules of thumb:
   implementations in sight get abstracted. Everything else stays concrete
   until the second use case arrives.
 
-## 8. Roadmap
+## 8. Security note: core data is NOT authentication
 
-- [ ] FastAPI gateway + WebSocket streaming
-- [ ] Web widget (embed script)
+The order-support scenario treats "knows the order id" as being effectively
+logged into the department. That is a demo convenience and a real-world
+hazard: order ids are guessable and must never authorize anything. Before
+any production deployment:
+
+- Add an `AuthGateway` port (cookie/JWT of the client's site) and attach the
+  verified identity to the session at triage.
+- Treat unverified `core_data` as hints to confirm, not as identity.
+- Define a per-tenant GDPR policy: what core data may persist in the session
+  store, for how long, and what `leave()` must erase.
+
+This is an explicit roadmap item, not a done feature.
+
+## 9. Roadmap
+
 - [ ] LLM provider plug-ins (Mistral, OpenAI, Ollama)
+- [ ] FastAPI gateway + WebSocket streaming (streaming enters here, not in the port)
+- [ ] Web widget (embed script)
+- [ ] AuthGateway port + GDPR session policy
 - [ ] Vector store plug-ins (Qdrant, pgvector, Pinecone)
 - [ ] Redis/Postgres session store
 - [ ] Human handoff department
 - [ ] Admin UI for tenant configs
 
-## 9. Running and testing
+## 10. Running and testing
 
 ```bash
-pip install -e ".[dev]"
+pip install -e ".[dev]"         # PyYAML is the only runtime dependency
 pytest                          # or: python tests/test_sticky.py (no deps needed)
 python examples/run_demo.py     # interactive demo with the mock LLM
 ```
 
-The demo tenant config lives in `configs/demo.yaml`.
+The demo tenant config lives in `configs/demo.yaml`. The test suite builds
+configs programmatically, so it exercises the core without PyYAML installed.
