@@ -52,6 +52,9 @@ that commit to EU processing in their contract, or to models self-hosted on
 EU infrastructure. Which vendors qualify must be checked on their current
 terms when step 3.5 starts; it is not assumed here.
 Still open: which vendor.
+Provisional default for the pilot (step P.4): Mistral's API through the
+`openai_compatible` adapter, because Mistral is an EU company. Its EU
+processing terms are to be checked on the contract before going live.
 Also needed: may different tenants use different providers? The design
 already allows it.
 

@@ -17,6 +17,11 @@ Guidance for AI coding agents (Claude Code, Cursor, etc.) working on deptbot.
     is sent. Declared in the tenant's `outputs:` section, built with
     `outputs.build_output(config, name)`; secrets as `${ENV_VAR}`, never in
     the YAML (ADR 0009).
+  - `llm/` — real LLM adapters: `openai_compatible` (any chat-completions
+    API; defaults point at Mistral). Settings in the tenant's `llm_options`,
+    the key in an environment variable. Failures raise `LLMError`; the
+    orchestrator answers with the tenant's `error_reply` and leaves the
+    session unchanged.
   - `defaults.py` — mock LLM, in-memory store and `memory` output (used by
     tests and demo). The mock triages the demo tenant by keyword and any
     other tenant by the departments' `description` and `examples`.
