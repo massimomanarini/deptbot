@@ -1,0 +1,317 @@
+# Implementation roadmap
+
+This plan turns the decisions in [adr/](adr/README.md) into small steps. It is
+written to be executed by a coding agent, one step per pull request.
+
+## Rules for every step
+
+1. One step, one PR. Do not start a step whose prerequisites are not merged.
+2. Add the listed dialogues first and see them fail, then implement
+   (ADR 0007). Until step 2.4 the dialogue format has no `llm:` script and
+   uses the keyword mock.
+3. A step is done when its dialogues and the whole suite pass, and
+   `AGENTS.md`, `CLAUDE.md`, `DESIGN.md` and `README.md` describe the code as
+   it is after the PR.
+4. Do not widen the step. Something that looks wrong outside the step's scope
+   goes into the PR description as a note, not into the diff.
+5. Steps marked **needs decision** wait for an answer in
+   [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md).
+
+"Delegable" says whether the step is suitable for a weaker agent once the
+steps before it are merged: the interface is fixed, the scope is one or two
+files, and the dialogues decide pass or fail.
+
+---
+
+## Phase 1 — Fix what is broken today
+
+No new architecture. Behavior of the existing code is corrected and pinned.
+
+### 1.1 Dialogue runner, demo config under test, CI
+
+- Add `tests/test_dialogues.py`: discovers `tests/dialogues/**/*.yaml`, loads
+  the config named in each file with `load_tenant`, runs the turns, checks
+  `department`, `sticky`, `core_data`, `reply_contains`,
+  `reply_not_contains`.
+- Convert every test in `tests/test_sticky.py` into a dialogue over
+  `configs/demo.yaml`. Keep `test_sticky.py` only for the two tests that use a
+  custom LLM double.
+- Add the dialogues for the known bugs (steps 1.2 to 1.4), marked as expected
+  failures, strict, so each later step removes a marker.
+- Add GitHub Actions: `pip install -e ".[dev]"`, `pytest`.
+- `AGENTS.md` rule 9: the suite needs the `dev` extra.
+
+Dialogues: `demo/order_entry`, `demo/order_followup_sticky`,
+`demo/order_id_given_later`, `demo/exit_exact_phrase`,
+`demo/exit_not_substring`, `demo/faq_then_order`, `demo/faq_answer`,
+`demo/transfer_to_faq`.
+Delegable: no (sets the pattern for everything after).
+
+### 1.2 The newest order number wins; a postcode is not an order
+
+- In `CustomHandler`: the value found in the current message takes precedence
+  over the stored one. A number counts as an order id only next to an order
+  cue or when the previous bot turn asked for it (ADR 0003, stopgap).
+
+Dialogues: `demo/order_switch` ("ordine 12345", then "ho un altro ordine, il
+99999": reply mentions 99999 and not 12345), `demo/postcode_is_not_order`
+("ho un problema con un ordine", then "abito a Milano, cap 20121":
+`order_id` stays unset), `demo/bare_number_after_prompt` (bot asks for the
+number, user answers "12345": captured).
+Delegable: yes.
+
+### 1.3 Routing pipeline: one commit per turn, bounded transfer
+
+- Rewrite `Orchestrator.handle` as the non-recursive pipeline of ADR 0002,
+  steps 3 to 6, with the current sync signatures. Remove the duplicate result
+  handling in `_triage` and `_dispatch`.
+- Transfer triages with the current department excluded. At most one transfer
+  per message. A declined transfer keeps the session in its department and
+  replies with a new `out_of_scope_reply` tenant setting.
+
+Dialogues: `demo/transfer_declined_keeps_department` ("ordine 12345", then
+"quanto paga il corriere?": still in `assistenza_ordini`), plus two unit
+tests with LLM doubles: two departments that always transfer terminate with
+the out-of-scope reply and no `RecursionError`; a transfer never changes the
+session when it is declined.
+Delegable: no.
+
+### 1.4 Exit and "not mine" for every handler
+
+- The orchestrator checks exit phrases (department list, else a tenant-level
+  `exit_phrases`) before calling any handler, and produces the exit reply
+  from a tenant setting. Remove exit handling and `EXIT_SUFFIX` from
+  `CustomHandler` and the orchestrator.
+- `FAQHandler` returns `transfer=True` when nothing matches; `RAGHandler` when
+  retrieval is empty.
+
+Dialogues: `sticky_faq/exit_works` and `sticky_rag/exit_works` (a small test
+tenant with `sticky: true` on FAQ and RAG: "menu" returns to triage),
+`sticky_faq/no_match_transfers` (an order question inside the sticky FAQ
+reaches the order department), `demo/faq_no_match_out_of_scope`.
+Delegable: no.
+
+---
+
+## Phase 2 — Foundations
+
+### 2.1 Strict config with Pydantic, `deptbot validate`
+
+ADR 0006. Models with `extra="forbid"`, `options:` key with per-handler
+`Options` models, cross-checks, `version`, `plugins`, the `validate` command,
+and the CI step. Migrate `configs/demo.yaml`.
+Tests: unit tests, one per error (unknown key, unregistered handler, duplicate
+id, sticky department without exit phrase). A fixture with `stiky: true` must
+fail to load.
+Delegable: yes.
+
+### 2.2 Texts out of the core
+
+ADR 0006. `language`, `texts`, `locales/it.yaml`, `locales/en.yaml`; prompt
+templates in English with the tenant language as a parameter.
+Dialogues: `demo_en/*` (the demo with `language: en` answers with the English
+texts), `demo/texts_override`. A test greps `src/` for the old Italian
+strings.
+Delegable: yes.
+
+### 2.3 Clean-up
+
+Delete `build_orchestrator` and `TriageDecision`; move the keyword mock and
+the mock order backend to `tests/` and `examples/`.
+Delegable: yes.
+
+### 2.4 `TurnResult`, events, scripted LLM
+
+ADR 0002 and 0007. `handle` returns `TurnResult`; the dialogue runner gains
+`llm:` scripts, `events`, and failure on unscripted or unused calls. Rewrite
+the existing dialogues with scripts. Remove the expected-failure mechanism
+and the keyword mock from the suite.
+Delegable: no.
+
+### 2.5 Tenant runtime
+
+ADR 0008. `TenantRuntime`, handlers constructed as `(dept, runtime)`, shared
+components. Replaces `bootstrap()`.
+Test: the RAG handler and an ingestion call see the same store instance.
+Delegable: yes.
+
+---
+
+## Phase 3 — LLM port
+
+### 3.1 Async port and new data model
+
+ADR 0001. `async chat`, `Message` with tool fields, `ToolCall`, `Usage`,
+`LLMError`, timeouts. Orchestrator and handlers become async. `TurnResult`
+carries usage. `texts.error` on `LLMError`.
+Dialogues: `demo/llm_error_keeps_session` (scripted error: reply is the error
+text, session unchanged).
+Delegable: no.
+
+### 3.2 Structured output validated by the core
+
+`chat_structured` with one retry; triage uses it.
+Dialogues: `demo/triage_invalid_then_valid` (first scripted output invalid,
+second valid: routed), `demo/triage_invalid_twice` (low-confidence reply).
+Delegable: yes.
+
+### 3.3 Tool loop helper
+
+`ToolSet`, `@tool`, `run_tools` with `max_steps` and argument validation.
+Unit tests with a scripted LLM: one call, two calls, unknown tool, invalid
+arguments, tool raises, step limit.
+Delegable: yes.
+
+### 3.4 Streaming through handler and orchestrator
+
+`stream_chat`, handler reply streams, `Orchestrator.stream`, first-chunk
+commit rule.
+Dialogues gain a `stream: true` mode that collects deltas and checks that
+they concatenate to the final reply. Unit test: a transfer tool call after the
+first text chunk is ignored.
+Delegable: no.
+
+### 3.5 First real provider adapter and live evaluation — needs decision (Q1)
+
+OpenAI-compatible adapter as `deptbot[openai]`; `--live` mode of the dialogue
+runner with pass rates and a baseline; manual CI workflow.
+Delegable: the adapter yes, the evaluation runner no.
+
+---
+
+## Phase 4 — Slots and the agent department
+
+### 4.1 Declared slots
+
+ADR 0003. `slots:` in config, single write function, triage extraction driven
+by `extract`.
+Dialogues: `demo/slot_invalid_dropped` (classifier returns an order id that
+does not match the pattern: not stored), `demo/slot_unknown_dropped`,
+`demo/slot_newest_wins_at_triage`.
+Delegable: yes.
+
+### 4.2 `agent` handler
+
+ADR 0002. Instructions and tools from YAML; tool arguments written back to
+slots.
+Dialogues: `demo_agent/order_status_via_tool`, `demo_agent/order_switch`
+(second `get_order` call with 99999), `demo_agent/no_tool_needed`.
+Delegable: no.
+
+### 4.3 `transfer_to_triage` tool
+
+Injected by the core; maps to `transfer=True`.
+Dialogues: `demo_agent/transfer_to_faq`, `demo_agent/transfer_declined`,
+`demo_agent/single_department_has_no_transfer_tool`.
+Delegable: yes.
+
+### 4.4 Demo moves to the agent handler
+
+`configs/demo.yaml` uses `handler: agent` with `demo.get_order`. Delete
+`CustomHandler`, `TRANSFER_TOPICS` and the stopgap of step 1.2. Document how
+to write a custom handler class for the cases an agent does not fit.
+Delegable: yes.
+
+---
+
+## Phase 5 — Identity and privacy
+
+Must be merged before any tool reads real client data.
+
+### 5.1 Assurance levels and tool permissions
+
+ADR 0004. `requires` and `bound_to` on tools, the check in `ToolSet`,
+`verify_order` in the demo against the mock backend, attempt limit.
+Dialogues: `demo_agent/status_requires_verification`,
+`demo_agent/verified_then_status`,
+`demo_agent/wrong_email_same_reply_as_unknown_order`,
+`demo_agent/switch_order_drops_verification`,
+`demo_agent/attempt_limit`.
+Delegable: no.
+
+### 5.2 Session lifetime, bounded history, redacted logging
+
+Idle expiry, history window, turn log without text, optional transcript with
+redaction.
+Unit tests for expiry, the window and the redactor.
+Delegable: yes.
+
+### 5.3 Signed identity token — needs decision (Q3)
+
+Built with the gateway (step 7.2) if a client needs `authenticated` actions.
+
+---
+
+## Phase 6 — RAG
+
+### 6.1 Retriever port, tenant-prefixed collections, scores
+
+ADR 0005. New signatures, `ScoredDoc`, `min_score`, the core builds the
+collection name.
+Dialogues: `demo/rag_answer_with_sources`, `demo/rag_no_hit_transfers`. Unit
+test: two tenants with the same collection name do not see each other's
+documents.
+Delegable: yes.
+
+### 6.2 History-aware retrieval
+
+Rewrite step, history in the answer call.
+Dialogues: `demo/rag_followup` (scripted rewrite turns "e per il modello
+grande?" into a standalone query; the retrieved source is the right one),
+`demo/rag_first_turn_no_rewrite` (one LLM call only).
+Delegable: yes.
+
+### 6.3 Ingestion command
+
+`knowledge:` in config, loaders for Markdown and text, chunking, stable ids,
+deletion of stale chunks, `deptbot ingest`.
+Unit tests: chunking, idempotent re-run, changed and removed sources.
+Delegable: yes.
+
+### 6.4 First persistent vector store — needs decision (Q2)
+
+Delegable: yes.
+
+---
+
+## Phase 7 — Gateway
+
+### 7.1 Session store
+
+ADR 0008. `SessionStore` port, in-memory implementation, versioning, per
+session lock. Persistent implementation after Q2.
+Tests: concurrent turns on one session are serialized; a session id is not
+valid under another tenant.
+Delegable: yes.
+
+### 7.2 FastAPI gateway with SSE
+
+The four endpoints, the exit action, `deptbot[server]`.
+The dialogue suite gains an `--http` mode that runs the same files through
+the API with a test client.
+Delegable: no.
+
+### 7.3 Limits and usage accounting
+
+Origins, rate limits, message length, daily budget, usage per tenant.
+Delegable: yes.
+
+### 7.4 Widget
+
+Embeddable script: session, streaming, menu button, automated-assistant
+notice with privacy link.
+Delegable: yes.
+
+---
+
+## Later
+
+Human handoff department, low-confidence menu with `fallback_department`,
+config reload without restart, one-time-code verification, admin UI, more
+store and provider adapters.
+
+## Critical path
+
+`1.1 → 1.2, 1.3 → 1.4 → 2.1 → 2.4 → 3.1 → 3.3 → 4.2 → 5.1 → 7.2`
+
+Phase 6 depends only on 2.5 and 3.1 and can run alongside phases 4 and 5.

@@ -5,6 +5,13 @@ usage scenarios, and the reasoning behind key design decisions. It is written
 so that a developer (or an AI coding agent) can pick up the project cold and
 understand not just *what* the code does, but *why* it is shaped this way.
 
+> **Status note.** This document describes the original design and the code as
+> it is today. The decisions for the next stage (LLM port, routing, slots,
+> identity, RAG, config, tests, gateway) are in [adr/](adr/README.md), and the
+> order of work is in [ROADMAP.md](ROADMAP.md). Where an accepted ADR and this
+> document differ, the ADR is the target and this document is updated by the
+> pull request that implements it.
+
 ## 1. The idea
 
 deptbot is a reusable foundation for website chatbots that an agency or
@@ -216,6 +223,9 @@ any production deployment:
 This is an explicit roadmap item, not a done feature.
 
 ## 9. Roadmap
+
+The detailed, step-by-step plan is in [ROADMAP.md](ROADMAP.md). The list below
+is the original high-level outline.
 
 - [ ] LLM provider plug-ins (Mistral, OpenAI, Ollama)
 - [ ] FastAPI gateway + WebSocket streaming (streaming enters here, not in the port)
