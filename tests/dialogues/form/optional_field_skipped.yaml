@@ -1,0 +1,15 @@
+config: tests/configs/form.yaml
+title: An optional field is skipped with "salta" and shows as empty in the summary
+turns:
+  - user: "voglio essere ricontattato"
+  - user: "Anna"
+  - user: "anna@example.com"
+  - user: "salta"
+    expect:
+      reply_contains: ["Acconsenti"]
+  - user: "sì"
+    expect:
+      reply_contains: ["Telefono: -"]
+  - user: "sì"
+    expect:
+      sent: {lead: [{nome: "Anna", telefono: ""}]}

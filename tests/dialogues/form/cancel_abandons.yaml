@@ -1,0 +1,13 @@
+config: tests/configs/form.yaml
+title: An exit phrase abandons the form; coming back starts over, nothing was sent
+turns:
+  - user: "voglio essere ricontattato"
+  - user: "Anna"
+  - user: "annulla"
+    expect:
+      department: null
+      sent: {lead: []}
+  - user: "voglio essere ricontattato"
+    expect:
+      department: contatto
+      reply_contains: ["Volentieri!", "Come ti chiami?"]

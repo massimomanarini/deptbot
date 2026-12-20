@@ -1,0 +1,69 @@
+# Test tenant for the `form` handler (ADR 0009, roadmap step P.2).
+version: 1
+tenant: test-form
+welcome: "Ciao! Posso rispondere a domande o farti ricontattare."
+components:
+  llm: default
+
+outputs:
+  lead:
+    type: memory
+  lead_broken:
+    type: memory
+    options: {fail: true}
+
+departments:
+  - id: faq
+    handler: faq
+    description: "Domande su prezzi e tempi"
+    examples: ["quanto costa?", "tempi di consegna"]
+    options:
+      faq:
+        - ["quanto costa?", "Il servizio costa 100 euro."]
+
+  - id: contatto
+    handler: form
+    description: "Lasciare i propri contatti per essere ricontattati"
+    examples: ["voglio essere ricontattato", "lascio il mio contatto", "chiamatemi"]
+    sticky: true
+    exit_phrases: ["annulla", "menu"]
+    options:
+      intro: "Volentieri!"
+      extract: simple
+      fields:
+        - {name: nome, ask: "Come ti chiami?", label: Nome}
+        - {name: email, ask: "Qual è la tua email?", type: email, label: Email}
+        - {name: telefono, ask: "Un numero di telefono? (scrivi salta se preferisci)", type: phone, required: false, label: Telefono}
+      consent:
+        ask: "Acconsenti a essere ricontattato? (sì/no)"
+        refused: "Va bene, non invio nulla."
+      confirm: "Riepilogo:\n{summary}\nInvio? (sì/no)"
+      submit_to: lead
+      done: "Grazie {nome}, ti ricontatteremo."
+      failed: "Invio non riuscito, scrivici a info@example.com."
+
+  - id: contatto_llm
+    handler: form
+    description: "Richiesta di preventivo personalizzato"
+    examples: ["vorrei un preventivo", "preventivo"]
+    sticky: true
+    exit_phrases: ["annulla", "menu"]
+    options:
+      extract: llm
+      fields:
+        - {name: nome, ask: "Come ti chiami?"}
+        - {name: email, ask: "La tua email?", type: email}
+      submit_to: lead
+      done: "Grazie {nome}!"
+
+  - id: contatto_rotto
+    handler: form
+    description: "Richiamata telefonica urgente"
+    examples: ["richiamatemi urgente"]
+    sticky: true
+    options:
+      extract: simple
+      fields:
+        - {name: telefono, ask: "Il tuo numero?", type: phone}
+      submit_to: lead_broken
+      failed: "Invio non riuscito, scrivici a info@example.com."

@@ -1,0 +1,14 @@
+config: tests/configs/form.yaml
+title: When the output fails the user gets the failed text and the form ends
+turns:
+  - user: "richiamatemi urgente"
+    expect:
+      department: contatto_rotto
+      reply_contains: ["Il tuo numero?"]
+  - user: "333 1234567"
+    expect:
+      reply_contains: ["Confermi"]
+  - user: "sì"
+    expect:
+      department: null
+      reply_contains: ["Invio non riuscito"]

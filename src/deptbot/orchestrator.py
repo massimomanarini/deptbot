@@ -24,21 +24,15 @@ Everything else (answering) belongs to departments, not here.
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass, field, replace
 
 from .config import DepartmentConfig, TenantConfig
 from .ports import ChatRequest, HandlerResult, LLMProvider, Message
 from .registry import build, get
 from .session import Session
+from .text import normalize  # exit phrases match exactly after this
 
 CONFIDENCE_THRESHOLD = 0.5
-
-
-def normalize(text: str) -> str:
-    """Lowercase, strip punctuation and collapse spaces: exit phrases match
-    exactly after this, never by substring."""
-    return " ".join(re.sub(r"[^\w\s]", " ", text.lower()).split())
 
 
 @dataclass

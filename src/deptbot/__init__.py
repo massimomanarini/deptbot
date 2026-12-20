@@ -8,9 +8,8 @@ __version__ = "0.1.0"
 def bootstrap(config: TenantConfig) -> Orchestrator:
     """Build an orchestrator, making built-in defaults available."""
     import deptbot.defaults  # noqa: F401  (registers in_memory + default llm)
-    import deptbot.handlers.faq  # noqa: F401
-    import deptbot.handlers.rag  # noqa: F401
-    import deptbot.handlers.custom  # noqa: F401
+    import deptbot.handlers  # noqa: F401  (faq, rag, custom, form)
+    import deptbot.outputs  # noqa: F401  (webhook)
     return Orchestrator(config, _llm(config))
 
 
