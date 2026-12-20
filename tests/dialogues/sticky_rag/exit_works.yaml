@@ -1,0 +1,14 @@
+config: tests/configs/sticky_rag.yaml
+title: An exit phrase leaves a sticky RAG department
+documents:
+  test-sticky-rag_docs:
+    - "Manuale: configurazione del tenant in YAML."
+turns:
+  - user: "dove trovo il manuale?"
+    expect:
+      department: documentazione
+      sticky: true
+  - user: "menu"
+    expect:
+      department: null
+      sticky: false

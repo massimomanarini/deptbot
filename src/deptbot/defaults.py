@@ -69,4 +69,6 @@ class MockLLM:
             )
         if "faq" in msg or "cost" in msg or "prezzo" in msg or "orari" in msg:
             return schema(department="faq", confidence=0.8, core_data={})
+        if "manual" in msg or "document" in msg:
+            return schema(department="documentazione", confidence=0.8, core_data={})
         return schema(department=None, confidence=0.1, core_data={})

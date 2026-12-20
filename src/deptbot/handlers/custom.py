@@ -9,7 +9,7 @@ from deptbot.session import Session
 
 
 def _norm(text: str) -> str:
-    """Lowercase and strip punctuation so exit phrases match exactly."""
+    """Lowercase and strip punctuation."""
     return re.sub(r"[^\w\s]", "", text.lower()).strip()
 
 
@@ -18,7 +18,8 @@ class CustomHandler:
     """Sticky department example: assistance with the user's order.
 
     Demonstrates the patterns of a business department:
-    - sticky session: stays here until an EXACT exit phrase
+    - sticky session: stays here until an exit phrase (checked by the
+      orchestrator, before this handler is called)
     - core_data: an order id given in a later message is captured and
       merged into the session (the orchestrator updates session.core_data);
       the newest one wins over the stored one
@@ -46,16 +47,10 @@ class CustomHandler:
     NOT_FOUND = "Non trovo l'ordine {order_id}, puoi ricontrollare il numero?"
 
     def __init__(self, dept: DepartmentConfig, config: TenantConfig):
-        self.exit_phrases = {_norm(p) for p in dept.exit_phrases} or {
-            "menu", "torna al menu", "esci",
-        }
+        pass
 
     def answer(self, query: str, session: Session) -> HandlerResult:
         q = _norm(query)
-
-        # exact match only: "ho un altro ordine" must NOT exit the department
-        if q in self.exit_phrases:
-            return HandlerResult(reply="Perfetto, ti riporto al menu principale.", exit=True)
 
         # capture an order id given at any point of the conversation
         new_id = self._order_id(q, session)

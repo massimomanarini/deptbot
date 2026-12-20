@@ -1,0 +1,14 @@
+config: tests/configs/sticky_rag.yaml
+title: A question the documents cannot answer leaves a sticky RAG department
+documents:
+  test-sticky-rag_docs:
+    - "Manuale: configurazione del tenant in YAML."
+turns:
+  - user: "dove trovo il manuale?"
+    expect:
+      department: documentazione
+  - user: "dov'è il mio ordine 12345?"
+    expect:
+      department: assistenza_ordini
+      core_data: {order_id: "12345"}
+      reply_contains: ["12345"]

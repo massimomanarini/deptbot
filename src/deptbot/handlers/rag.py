@@ -24,9 +24,8 @@ class RAGHandler:
     def answer(self, query: str, session: Session) -> HandlerResult:
         docs = self.store.search(self.collection, query, k=4)
         if not docs:
-            return HandlerResult(
-                reply="Non ho trovato nulla nei documenti. Vuoi provare a riformulare?"
-            )
+            # nothing retrieved: "not mine", the orchestrator tries elsewhere
+            return HandlerResult(reply="", transfer=True)
         context = "\n---\n".join(d.text for d in docs)
         response = self.llm.chat(ChatRequest(messages=[
             Message(role="system", content=(

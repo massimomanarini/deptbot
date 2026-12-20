@@ -54,6 +54,8 @@ tenant: negozio-demo
 welcome: "Ciao! Posso aiutarti con i tuoi ordini..."
 low_confidence_reply: "Non sono sicuro di aver capito, puoi riformulare?"
 out_of_scope_reply: "Su questo non posso aiutarti."  # no department takes a transfer
+exit_phrases: ["menu", "torna al menu", "esci"]      # for departments that set none
+exit_reply: "Ti riporto al menu principale."
 components:
   llm: default            # or: mistral, openai, ollama (your plug-in)
   vector_store: in_memory # or: qdrant, pinecone, pgvector...
