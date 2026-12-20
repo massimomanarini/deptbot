@@ -95,7 +95,8 @@ GET    /healthz
 - A client's handlers and tools live in that client's own package, outside
   this repository, listed under `plugins:` in its config.
 - One container image, configs and plug-ins mounted or baked in, secrets from
-  the environment. The hosting target is an open question.
+  the environment. Hosting is in the EU (project owner's decision); the provider
+  is an open question.
 
 ## Consequences
 

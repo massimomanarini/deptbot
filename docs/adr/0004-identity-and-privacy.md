@@ -2,9 +2,9 @@
 
 Status: Proposed
 
-This ADR sets the technical design. It is not legal advice: the GDPR and AI
-Act points must be reviewed by whoever advises the agency and its clients on
-data protection before the first production deployment.
+This ADR sets the technical design. It is not legal advice. The project
+owner will have the GDPR and AI Act points reviewed externally before the
+first production deployment; this document is the input for that review.
 
 ## Context
 
@@ -30,6 +30,27 @@ data protection before the first production deployment.
 | `anonymous` | default | public information: FAQ, documents, opening hours |
 | `verified` | the user supplies an identifier **and** a second fact known to the customer (order number + purchase email, or + postcode), and the **client's backend** confirms the pair | low-risk reads about that one record: status, expected delivery |
 | `authenticated` | the client's site hands the widget a short-lived token signed by the client's backend; the gateway verifies the signature with the tenant's key | personal data and any action that changes something: address change, cancellation, refund request |
+
+**Scope decided by the project owner (2026-12-20):** deployments are
+read-only for now, and are of two kinds: public bots (`anonymous` only) and
+bots inside a client's reserved area (`authenticated`). The `authenticated`
+level is therefore built first. The `verified` level is kept in the design
+for clients whose users are not logged in, and is implemented when the first
+such client appears. Actions that change data are out of scope until a client
+needs them; the confirmation rule below applies when they arrive.
+
+Rules for `authenticated`:
+
+- The token is issued by the client's backend for the logged-in user, is
+  short-lived, and carries the user id and the tenant. The gateway verifies
+  signature, expiry and tenant; the widget only forwards it.
+- The verified user id is attached to the session by the gateway. Tools
+  receive it from the core as context, **never as a model-supplied
+  argument**, so the model cannot ask for another user's data.
+- A department can declare `requires: authenticated`. Triage does not route
+  an anonymous session to it and replies with `texts.login_required`.
+- When the token expires the session drops back to `anonymous` and keeps its
+  history.
 
 Rules for `verified`:
 
@@ -99,8 +120,9 @@ email.
   environment variable.
 - **Sub-processors.** The LLM provider and any hosted vector store process
   the users' messages on behalf of the client. Each needs a data processing
-  agreement, and region and retention settings are part of choosing the
-  provider (open question).
+  agreement. **All processing stays in the EU** (project owner's decision):
+  a provider or store without a contractual EU processing commitment is not
+  eligible. Retention settings are part of choosing the provider.
 - **Transparency.** The widget states that the user is talking to an
   automated assistant and links the client's privacy notice. The AI Act's
   transparency duties for chatbots and their current application date should
@@ -115,8 +137,9 @@ cost target; these limits live in the gateway (ADR 0008).
 
 ## Consequences
 
-- The demo's order department changes behavior: it asks for the email (mock
-  backend check) before giving the status. `DESIGN.md` section 4 loses the
+- The demo's order department changes behavior: it requires an
+  authenticated session (the demo and the dialogues supply a test identity)
+  and reads the orders of that user only. `DESIGN.md` section 4 loses the
   "effectively logged in" wording.
 - A client with no API able to verify a pair cannot have a `verified`
   department; it gets public information or `authenticated` only.

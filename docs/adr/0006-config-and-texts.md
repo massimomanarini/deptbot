@@ -74,7 +74,7 @@ texts:                      # optional overrides
 - The core ships `locales/it.yaml` and `locales/en.yaml` with every
   user-facing string under stable keys: `welcome`, `low_confidence`,
   `choose_department`, `exit`, `out_of_scope`, `error`, `unavailable`,
-  `verification_required`, and the handlers' own (`faq.no_match`,
+  `verification_required`, `login_required`, and the handlers' own (`faq.no_match`,
   `rag.no_answer`).
 - A tenant picks a `language` and may override any key. No Python file in
   `src/` contains a user-facing sentence; a test enforces it for the known

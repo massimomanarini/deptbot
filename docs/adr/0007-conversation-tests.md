@@ -54,7 +54,7 @@ failing dialogue prints the transcript up to the failing turn with the
 expected and actual state.
 
 Assertions available per turn: `department`, `sticky`, `slots`, `events`
-(`transferred`, `transfer_declined`, `exited`, `verification_required`),
+(`transferred`, `transfer_declined`, `exited`, `login_required`, `verification_required`),
 `tools_called`, `sources`, `reply_contains`, `reply_not_contains`,
 `reply_is` (a text key such as `texts.exit`). Assertions on state and events
 are preferred; assertions on wording are used only for facts that must appear

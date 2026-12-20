@@ -23,6 +23,18 @@ files, and the dialogues decide pass or fail.
 
 ---
 
+## Milestones
+
+The project owner's use cases are of two kinds, both read-only. The phases
+keep their numbers; the milestones say in which order they are worked.
+
+- **M1 — Public bot: FAQ and documents.** Phases 1, 2, 3, then 6, then 7
+  (without step 5.3). Before going live it also needs step 5.2 (session
+  lifetime and logging) and the external GDPR review.
+- **M2 — Reserved-area bot.** Phases 4 and 5, including step 5.3.
+
+---
+
 ## Phase 1 — Fix what is broken today
 
 No new architecture. Behavior of the existing code is corrected and pinned.
@@ -220,13 +232,16 @@ Must be merged before any tool reads real client data.
 
 ### 5.1 Assurance levels and tool permissions
 
-ADR 0004. `requires` and `bound_to` on tools, the check in `ToolSet`,
-`verify_order` in the demo against the mock backend, attempt limit.
-Dialogues: `demo_agent/status_requires_verification`,
-`demo_agent/verified_then_status`,
-`demo_agent/wrong_email_same_reply_as_unknown_order`,
-`demo_agent/switch_order_drops_verification`,
-`demo_agent/attempt_limit`.
+ADR 0004. Session identity (`anonymous`, `authenticated`), `requires` on
+tools and departments, the check in `ToolSet`, the user id passed to tools as
+context and never as a model argument. The demo's order tools read only the
+authenticated user's orders. Dialogues can set a test identity per file.
+The `verified` level is not built in this step.
+Dialogues: `demo_agent/anonymous_gets_login_required`,
+`demo_agent/authenticated_order_status`,
+`demo_agent/cannot_read_other_users_order` (the model is scripted to ask for
+an order of another user: the tool returns nothing),
+`demo_agent/identity_expired_drops_to_anonymous`.
 Delegable: no.
 
 ### 5.2 Session lifetime, bounded history, redacted logging
@@ -236,9 +251,12 @@ redaction.
 Unit tests for expiry, the window and the redactor.
 Delegable: yes.
 
-### 5.3 Signed identity token — needs decision (Q3)
+### 5.3 Signed identity token
 
-Built with the gateway (step 7.2) if a client needs `authenticated` actions.
+ADR 0004. Token verification in the gateway (signature, expiry, tenant), key
+per tenant from the environment. Built together with step 7.2.
+Tests: valid, expired, wrong tenant, wrong signature, no token.
+Delegable: yes.
 
 ---
 
@@ -312,6 +330,8 @@ store and provider adapters.
 
 ## Critical path
 
-`1.1 → 1.2, 1.3 → 1.4 → 2.1 → 2.4 → 3.1 → 3.3 → 4.2 → 5.1 → 7.2`
+M1: `1.1 → 1.2, 1.3 → 1.4 → 2.1 → 2.4 → 2.5 → 3.1 → 3.2 → 3.4 → 6.1 → 6.2 → 6.3 → 5.2 → 7.1 → 7.2`
 
-Phase 6 depends only on 2.5 and 3.1 and can run alongside phases 4 and 5.
+M2: `3.3 → 4.1 → 4.2 → 4.3 → 5.1 → 5.3`
+
+Steps 3.5, 6.4 and the persistent session store wait for Q1 and Q2.

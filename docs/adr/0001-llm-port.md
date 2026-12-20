@@ -132,7 +132,8 @@ configurable base URL. Several vendors and local servers accept that format,
 so a single adapter gives the port its second and third implementations.
 Exact compatibility of tool calling and JSON mode differs per vendor and must
 be checked against the chosen vendor's current documentation when the adapter
-is written. Which vendor is the production default is an open question.
+is written. The production vendor must process data in the EU (project
+owner's decision); which one is an open question.
 
 ## Consequences
 
