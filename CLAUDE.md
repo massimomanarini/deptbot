@@ -23,7 +23,10 @@ python examples/run_demo.py   # interactive demo with the mock LLM (needs PyYAML
 - **Sticky semantics are the product.** A sticky session must never re-triage.
   A non-sticky department re-triages on every message. `transfer=True` on a
   HandlerResult re-triages the *current* message (user changed topic without
-  saying so). Details and rationale: docs/DESIGN.md, section 4.
+  saying so), at most once, with the current department excluded; a declined
+  transfer leaves the session untouched. `Orchestrator.handle` is one
+  non-recursive pipeline that commits the session once per turn; handlers
+  see a draft. Details: docs/DESIGN.md section 4, ADR 0002.
 - **Handlers speak to the orchestrator only via HandlerResult flags**
   (`exit`, `transfer`, `core_data`). Never import orchestrator internals
   from a handler.

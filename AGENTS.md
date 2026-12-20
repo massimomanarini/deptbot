@@ -31,7 +31,10 @@ Guidance for AI coding agents (Claude Code, Cursor, etc.) working on deptbot.
 5. Routing semantics (the product's core feature, see docs/DESIGN.md):
    - sticky department => never re-triage while the session is there;
    - non-sticky department => re-triage every message;
-   - `HandlerResult.transfer=True` => re-triage the current message;
+   - `HandlerResult.transfer=True` => re-triage the current message with
+     the current department excluded; at most one transfer per message; if
+     no other department takes it, the session stays where it was and the
+     reply is the tenant's `out_of_scope_reply`;
    - `HandlerResult.exit=True` => back to triage for the next message;
    - `HandlerResult.core_data` => merged into the session by the orchestrator.
 6. Exit phrases match EXACTLY after normalization, never by substring.

@@ -35,6 +35,8 @@ class TenantConfig:
     tenant: str
     welcome: str
     low_confidence_reply: str = "Non sono sicuro di aver capito, puoi riformulare?"
+    # reply when a department says "not mine" and no other department takes it
+    out_of_scope_reply: str = "Mi dispiace, su questo non posso aiutarti."
     components: dict[str, str] = field(default_factory=dict)  # port -> impl name
     departments: list[DepartmentConfig] = field(default_factory=list)
 
@@ -74,6 +76,8 @@ def load_tenant(path: str) -> TenantConfig:
         welcome=raw.get("welcome", "Ciao! Come posso aiutarti?"),
         low_confidence_reply=raw.get("low_confidence_reply",
                                      "Non sono sicuro di aver capito, puoi riformulare?"),
+        out_of_scope_reply=raw.get("out_of_scope_reply",
+                                   "Mi dispiace, su questo non posso aiutarti."),
         components=raw.get("components", {}),
         departments=depts,
     )

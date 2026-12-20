@@ -1,6 +1,5 @@
 config: configs/demo.yaml
 title: A transfer that no other department accepts keeps the sticky session
-xfail: "step 1.3: the transfer loop guard leaves the department before re-triage"
 turns:
   - user: "ordine 12345"
     expect:

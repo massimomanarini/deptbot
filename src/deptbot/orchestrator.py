@@ -1,24 +1,29 @@
 """The orchestrator: triage, routing and sticky department sessions.
 
-Semantics:
-- In triage (department is None): classify the message against the tenant's
-  departments (LLM, structured output), extract core data, hand off.
-- In a sticky department: do NOT reclassify. Dispatch to the department.
-  A handler may signal:
-    exit=True     -> back to triage for the next message
-    transfer=True -> the user changed topic: re-triage THIS message
-- In a non-sticky department: every message goes through triage again
-  (per-turn routing), keeping core data across turns.
+Every message goes through one bounded pipeline (ADR 0002, steps 3 to 6):
+
+1. Route: in a sticky department, dispatch to it; otherwise triage
+   (non-sticky departments are triaged on every message, core data is kept).
+2. Call the department's handler. It may signal:
+     exit=True     -> back to triage for the next message
+     transfer=True -> "not mine": triage THIS message again, with the
+                      current department excluded
+3. At most one transfer per message. If no other department takes the
+   message, or that department transfers too, the transfer is declined: the
+   session stays where it was and the reply is the tenant's
+   `out_of_scope_reply`.
+4. Commit department, sticky flag and core data to the session in one step.
+   Handlers work on a draft of the session, so nothing is lost on the way.
 
 Everything else (answering) belongs to departments, not here.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 
 from .config import DepartmentConfig, TenantConfig
-from .ports import ChatRequest, LLMProvider, Message
+from .ports import ChatRequest, HandlerResult, LLMProvider, Message
 from .registry import build, get
 from .session import Session
 
@@ -41,6 +46,15 @@ class TriageSchema:
     core_data: dict | None = None
 
 
+@dataclass
+class _Outcome:
+    """What a turn decided. Applied to the session only by _commit()."""
+    reply: str
+    department: str | None
+    sticky: bool
+    core_data: dict = field(default_factory=dict)
+
+
 class Orchestrator:
     def __init__(self, config: TenantConfig, llm: LLMProvider):
         self.config = config
@@ -55,79 +69,95 @@ class Orchestrator:
             self._handlers[dept.id] = cls(dept, self.config)
         return self._handlers[dept.id]
 
-    # -- main loop ------------------------------------------------------------
+    # -- main pipeline -----------------------------------------------------------
 
     def handle(self, text: str, session: Session) -> str:
         session.add("user", text)
 
-        # non-sticky departments route per turn: back to triage with this msg
-        if session.department is not None and not session.sticky:
-            session.leave(keep_core_data=True)
+        current = (self.config.department(session.department)
+                   if session.department and session.sticky else None)
 
-        if session.department is None:
-            return self._triage(text, session)
+        if current is not None:
+            # sticky: never re-triage, unless the department says "not mine"
+            result = self._answer(current, text, session, {})
+            if result.transfer:
+                outcome = (self._triage_and_answer(text, session, exclude=current.id)
+                           or self._declined(session))
+            else:
+                outcome = self._outcome(current, result, {})
+        else:
+            outcome = self._route(text, session)
 
-        return self._dispatch(text, session)
+        self._commit(session, outcome)
+        return outcome.reply
 
-    # -- dispatch to a department ----------------------------------------------
-
-    def _dispatch(self, text: str, session: Session) -> str:
-        dept = self.config.department(session.department)
-        result = self.handler_for(dept).answer(text, session)
-        if result.core_data:
-            session.core_data.update(result.core_data)
-
+    def _route(self, text: str, session: Session) -> _Outcome:
+        """Triage a message, allowing the chosen department one transfer."""
+        decision = self._classify(session)
+        dept = self._accept(decision)
+        if dept is None:
+            return _Outcome(self.config.low_confidence_reply,
+                            session.department, session.sticky)
+        result = self._answer(dept, text, session, decision.core_data)
         if result.transfer:
-            # user changed topic mid-conversation: re-triage this same message
-            session.leave(keep_core_data=True)
-            return self._triage(text, session, from_department=dept.id)
+            return (self._triage_and_answer(text, session, exclude=dept.id)
+                    or self._declined(session))
+        return self._outcome(dept, result, decision.core_data)
 
-        if result.exit:
-            session.leave(keep_core_data=True)
-            reply = result.reply + EXIT_SUFFIX
-            session.add("assistant", reply)
-            return reply
-
-        session.add("assistant", result.reply)
-        return result.reply
-
-    # -- triage ----------------------------------------------------------------
-
-    def _triage(self, text: str, session: Session,
-                from_department: str | None = None) -> str:
-        decision = self._classify(text, session)
-        dept = (self.config.department(decision.department)
-                if decision.department else None)
-
-        # unknown department, low confidence, or a transfer loop (the handler
-        # of the department we just came from says "not mine" again)
-        if (dept is None
-                or decision.confidence < CONFIDENCE_THRESHOLD
-                or dept.id == from_department):
-            reply = self.config.low_confidence_reply
-            session.add("assistant", reply)
-            return reply
-
-        session.enter(dept.id, dept.sticky, decision.core_data or {})
-        result = self.handler_for(dept).answer(text, session)
-        if result.core_data:
-            session.core_data.update(result.core_data)
-
+    def _triage_and_answer(self, text: str, session: Session,
+                           exclude: str) -> _Outcome | None:
+        """The transfer: triage without `exclude`. None means declined."""
+        decision = self._classify(session, exclude=exclude)
+        dept = self._accept(decision, exclude=exclude)
+        if dept is None:
+            return None
+        result = self._answer(dept, text, session, decision.core_data)
         if result.transfer:
-            session.leave(keep_core_data=True)
-            return self._triage(text, session, from_department=dept.id)
+            return None  # at most one transfer per message
+        return self._outcome(dept, result, decision.core_data)
 
+    def _declined(self, session: Session) -> _Outcome:
+        return _Outcome(self.config.out_of_scope_reply,
+                        session.department, session.sticky)
+
+    # -- steps -------------------------------------------------------------------
+
+    def _accept(self, decision: TriageDecision,
+                exclude: str | None = None) -> DepartmentConfig | None:
+        """The department the decision points to, if it may take the message."""
+        if decision.confidence < CONFIDENCE_THRESHOLD or not decision.department:
+            return None
+        if decision.department == exclude:
+            return None
+        return self.config.department(decision.department)  # None if unknown
+
+    def _answer(self, dept: DepartmentConfig, text: str, session: Session,
+                triage_data: dict) -> HandlerResult:
+        """Call a handler on a draft of the session (as if it had entered)."""
+        draft = replace(session, department=dept.id, sticky=dept.sticky,
+                        core_data={**session.core_data, **triage_data},
+                        history=list(session.history))
+        return self.handler_for(dept).answer(text, draft)
+
+    def _outcome(self, dept: DepartmentConfig, result: HandlerResult,
+                 triage_data: dict) -> _Outcome:
+        core_data = {**triage_data, **(result.core_data or {})}
         if result.exit:
-            session.leave()
-        session.add("assistant", result.reply)
-        return result.reply
+            return _Outcome(result.reply + EXIT_SUFFIX, None, False, core_data)
+        return _Outcome(result.reply, dept.id, dept.sticky, core_data)
+
+    def _commit(self, session: Session, outcome: _Outcome) -> None:
+        session.department = outcome.department
+        session.sticky = outcome.sticky
+        session.core_data.update(outcome.core_data)
+        session.add("assistant", outcome.reply)
 
     # -- classification ----------------------------------------------------------
 
-    def _classify(self, text: str, session: Session) -> TriageDecision:
+    def _classify(self, session: Session, exclude: str | None = None) -> TriageDecision:
         catalog = "\n".join(
             f"- {d.id}: {d.description}" + (f" (es: {'; '.join(d.examples)})" if d.examples else "")
-            for d in self.config.departments
+            for d in self.config.departments if d.id != exclude
         )
         messages = [
             Message(role="system", content=(
@@ -143,7 +173,7 @@ class Orchestrator:
         return TriageDecision(
             department=out.department,
             confidence=float(out.confidence or 0),
-            core_data=out.core_data or {},
+            core_data=out.core_data if isinstance(out.core_data, dict) else {},
         )
 
 
