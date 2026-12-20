@@ -1,0 +1,10 @@
+config: configs/demo.yaml
+title: A topic change inside the order department is answered by the FAQ
+turns:
+  - user: "il mio ordine 12345 non è arrivato"
+    expect:
+      department: assistenza_ordini
+  - user: "ma quanto costate?"
+    expect:
+      department: faq
+      reply_contains: ["open source"]

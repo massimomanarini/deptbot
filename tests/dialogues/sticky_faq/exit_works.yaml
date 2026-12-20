@@ -1,0 +1,12 @@
+config: tests/configs/sticky_faq.yaml
+title: An exit phrase leaves a sticky FAQ department
+xfail: "step 1.4: exit phrases are handled only by CustomHandler"
+turns:
+  - user: "quanto costate?"
+    expect:
+      department: faq
+      sticky: true
+  - user: "menu"
+    expect:
+      department: null
+      sticky: false

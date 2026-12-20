@@ -1,0 +1,11 @@
+config: configs/demo.yaml
+title: A follow-up without keywords stays in the sticky order department
+turns:
+  - user: "il mio ordine 12345 non è arrivato"
+    expect:
+      department: assistenza_ordini
+  - user: "e quando arriva?"
+    expect:
+      department: assistenza_ordini
+      sticky: true
+      core_data: {order_id: "12345"}

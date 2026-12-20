@@ -30,7 +30,7 @@ Orchestrator ---- triage: classify + extract core data ---> hands off
 
 ```bash
 pip install -e ".[dev]"         # PyYAML is the only runtime dependency
-pytest                          # or: python tests/test_sticky.py (no deps needed)
+pytest                          # conversation dialogues + unit tests
 python examples/run_demo.py     # interactive demo
 ```
 
@@ -95,7 +95,7 @@ Then reference them in the tenant YAML (`vector_store: pinecone`). One client ca
 
 1. The core is small: session, orchestrator, registry, ports. Everything else is a component.
 2. No premature abstraction: a port exists only when two realistic implementations are in sight.
-3. Defaults are dependency-free (mock LLM, in-memory store) and the test suite runs with zero dependencies; PyYAML is the only runtime dependency (tenant configs).
+3. Defaults are dependency-free (mock LLM, in-memory store) PyYAML is the only runtime dependency (tenant configs). Behavior is pinned by conversation tests: YAML dialogues in `tests/dialogues/` run against the shipped configs.
 4. One process can serve many tenants; each tenant owns its config and data.
 5. Knowing an order id is NOT authentication: see the security note in docs/DESIGN.md before any production deployment.
 

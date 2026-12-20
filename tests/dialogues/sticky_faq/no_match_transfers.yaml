@@ -1,0 +1,13 @@
+config: tests/configs/sticky_faq.yaml
+title: An order question inside a sticky FAQ reaches the order department
+xfail: "step 1.4: the FAQ handler never signals 'not mine'"
+turns:
+  - user: "quanto costate?"
+    expect:
+      department: faq
+      sticky: true
+  - user: "dov'è il mio ordine 12345?"
+    expect:
+      department: assistenza_ordini
+      core_data: {order_id: "12345"}
+      reply_contains: ["12345"]
