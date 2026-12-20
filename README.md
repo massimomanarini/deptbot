@@ -33,6 +33,8 @@ pip install -e ".[dev]"         # runtime deps: PyYAML, Pydantic
 deptbot validate configs/*.yaml # check tenant configs
 pytest                          # conversation dialogues + unit tests
 python examples/run_demo.py     # interactive demo
+pip install -e ".[server]"      # HTTP gateway
+deptbot serve configs/siti-veloci.yaml --port 8000
 ```
 
 Example conversation with the built-in mock LLM:
@@ -135,7 +137,7 @@ webhook (ADR 0009), with a real EU LLM provider, an HTTP gateway and a web
 widget.
 
 - [ ] LLM provider plug-ins (Mistral, OpenAI, Ollama)
-- [ ] FastAPI gateway + WebSocket streaming
+- [x] FastAPI gateway with server-sent events (in-memory sessions)
 - [ ] Web widget (embed script)
 - [ ] AuthGateway port + GDPR session policy
 - [ ] Vector store plug-ins (Qdrant, pgvector)

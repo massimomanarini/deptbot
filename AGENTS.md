@@ -22,6 +22,10 @@ Guidance for AI coding agents (Claude Code, Cursor, etc.) working on deptbot.
     the key in an environment variable. Failures raise `LLMError`; the
     orchestrator answers with the tenant's `error_reply` and leaves the
     session unchanged.
+  - `server.py` — HTTP gateway (extra `deptbot[server]`, FastAPI): sessions
+    in memory with idle expiry and bounded history, SSE replies, per-tenant
+    `server:` limits (origins, message length, rate). The core never imports
+    it. `deptbot serve CONFIG...` runs it.
   - `defaults.py` — mock LLM, in-memory store and `memory` output (used by
     tests and demo). The mock triages the demo tenant by keyword and any
     other tenant by the departments' `description` and `examples`.
@@ -39,7 +43,7 @@ Guidance for AI coding agents (Claude Code, Cursor, etc.) working on deptbot.
 2. Do not add a new port unless two realistic implementations exist.
 3. The core's runtime dependencies are PyYAML and Pydantic v2 only. Do not
    add others; extras go in `[project.optional-dependencies]` in
-   pyproject.toml.
+   pyproject.toml (`server`: FastAPI and uvicorn, used only by `server.py`).
 4. Handlers are constructed as `cls(dept, config)` where `dept` is a
    DepartmentConfig and `config` a TenantConfig. Handler settings live under
    the department's `options:` key; a handler declares them in a nested

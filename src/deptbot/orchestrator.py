@@ -98,6 +98,12 @@ class Orchestrator:
         self._commit(session, outcome)
         return outcome.reply
 
+    def exit(self, session: Session) -> str:
+        """The widget's menu button: back to triage, as an exit phrase would."""
+        outcome = _Outcome(self.config.exit_reply, None, False)
+        self._commit(session, outcome)
+        return outcome.reply
+
     def _turn(self, text: str, session: Session) -> _Outcome:
         current = (self.config.department(session.department)
                    if session.department and session.sticky else None)

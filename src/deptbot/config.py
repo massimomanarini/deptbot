@@ -60,6 +60,22 @@ class OutputConfig(BaseModel):
     options: dict[str, Any] = Field(default_factory=dict)  # the output's Options
 
 
+class ServerConfig(BaseModel):
+    """How the HTTP gateway serves this tenant (`server:` section)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # sites allowed to embed the widget, e.g. "https://www.example.com";
+    # empty = any origin (development only)
+    allowed_origins: list[str] = Field(default_factory=list)
+    max_message_chars: int = Field(default=1000, gt=0, le=10000)
+    messages_per_minute: int = Field(default=20, gt=0)   # per visitor (IP)
+    session_idle_minutes: int = Field(default=30, gt=0)  # then the session is deleted
+    history_messages: int = Field(default=20, ge=4)      # kept per session
+    privacy_url: str = ""                                # shown by the widget
+    title: str = "Assistente"                            # widget header
+
+
 class TenantConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -80,6 +96,7 @@ class TenantConfig(BaseModel):
     llm_options: dict[str, Any] = Field(default_factory=dict)  # the llm's Options
     outputs: dict[str, OutputConfig] = Field(default_factory=dict)  # name -> output
     departments: list[DepartmentConfig] = Field(default_factory=list)
+    server: ServerConfig = Field(default_factory=ServerConfig)
 
     @model_validator(mode="after")
     def _check_departments(self) -> TenantConfig:
