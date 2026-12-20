@@ -200,3 +200,16 @@ def test_output_bad_option_fails(tmp_path):
 def test_output_url_must_be_http(tmp_path):
     err = load_error(tmp_path, VALID + OUTPUTS.replace("https://hooks", "ftp://hooks"))
     assert "outputs.lead: options.url" in err
+
+
+def test_faq_entries_as_question_answer_mappings(tmp_path):
+    text = VALID.replace('        - ["quanto costate?", "Niente."]',
+                         '        - question: "quanto costate?"\n          answer: "Niente."')
+    cfg = load_tenant(str(write(tmp_path, text)))
+    assert cfg.department("faq").options["faq"] == [("quanto costate?", "Niente.")]
+
+
+def test_faq_entry_mapping_needs_both_keys(tmp_path):
+    text = VALID.replace('        - ["quanto costate?", "Niente."]',
+                         '        - question: "quanto costate?"\n          risposta: "Niente."')
+    assert "needs exactly `question` and `answer`" in load_error(tmp_path, text)

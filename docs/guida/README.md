@@ -1,0 +1,324 @@
+# Guida pratica: il tuo chatbot con FAQ e raccolta contatti
+
+Questa guida è per chi non è sviluppatore. Spiega come scaricare deptbot,
+provarlo sul tuo computer e configurarlo per un sito: le **domande frequenti**,
+la **raccolta dei dati** di chi vuole essere ricontattato e l'**aggancio** che
+manda quei dati a un indirizzo web (un webhook, oppure una pagina chiamata con
+GET o POST).
+
+Tutto si configura in **un solo file di testo** per cliente, in formato YAML.
+Non serve scrivere codice. L'esempio completo da copiare è
+[`configs/siti-veloci.yaml`](../../configs/siti-veloci.yaml): un'agenzia
+(inventata) che vende siti Bronze, Silver e Gold.
+
+## 1. Cosa ti serve
+
+- **Python 3.10 o più recente.** Su Mac e Linux di solito c'è già. Su
+  Windows si scarica da python.org (spunta "Add Python to PATH").
+- **git**, per scaricare il progetto. In alternativa, su GitHub, pulsante
+  verde *Code* → *Download ZIP*.
+- Per il chatbot "vero": una **chiave API di Mistral** (azienda europea).
+  Senza chiave il bot funziona lo stesso con un modello finto, utile per le
+  prove.
+
+## 2. Scaricare e provare in 5 minuti
+
+Apri il Terminale (su Windows: *PowerShell*) e copia questi comandi, uno alla
+volta:
+
+```bash
+git clone https://github.com/massimomanarini/deptbot.git
+cd deptbot
+python3 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -e ".[server]"
+```
+
+Poi avvia il chatbot d'esempio con la sua pagina di prova:
+
+```bash
+deptbot serve configs/siti-veloci.yaml --demo
+```
+
+Apri il browser su `http://127.0.0.1:8000/demo/siti-veloci`: in basso a
+destra c'è il pulsante della chat. Per fermarlo premi `Ctrl+C` nel Terminale.
+
+**Vedere i contatti che arrivano.** In un secondo Terminale (sempre nella
+cartella `deptbot`, con `source .venv/bin/activate`):
+
+```bash
+python examples/webhook_receiver.py
+```
+
+e nel primo Terminale, prima di `deptbot serve`, indica al bot dove mandare i
+contatti:
+
+```bash
+export LEAD_WEBHOOK_URL=http://127.0.0.1:8787/lead   # Windows: $env:LEAD_WEBHOOK_URL="http://127.0.0.1:8787/lead"
+```
+
+Quando in chat completi una richiesta di contatto, nel secondo Terminale vedi
+comparire nome, cognome, telefono ed email.
+
+**Usare il modello vero (Mistral).** Crea una chiave su console.mistral.ai e,
+prima di avviare il bot:
+
+```bash
+export MISTRAL_API_KEY=la-tua-chiave      # Windows: $env:MISTRAL_API_KEY="la-tua-chiave"
+```
+
+La chiave non va mai scritta nel file di configurazione né messa su GitHub.
+
+## 3. Com'è fatto il file di configurazione
+
+Il file è diviso in sezioni. Le righe che iniziano con `#` sono commenti e il
+bot le ignora. Conta l'**indentazione** (gli spazi a inizio riga): usa sempre
+spazi, mai il tasto Tab.
+
+| Sezione | A cosa serve |
+|---|---|
+| `tenant`, `welcome`, … | nome del cliente e frasi generali del bot |
+| `components`, `llm_options` | quale modello linguistico usare |
+| `server` | titolo del widget, link privacy, siti autorizzati |
+| `outputs` | **l'aggancio**: dove mandare i dati raccolti |
+| `departments` | i **reparti**: le FAQ e la raccolta dati |
+
+Ogni volta che modifichi il file, controllalo:
+
+```bash
+deptbot validate configs/il-tuo-file.yaml
+```
+
+Se c'è un errore, il messaggio dice in quale sezione e quale chiave. Una
+parola scritta male (per esempio `stiky` invece di `sticky`) è un errore, non
+viene ignorata.
+
+### Le frasi generali
+
+```yaml
+version: 1
+tenant: siti-veloci          # nome breve del cliente, senza spazi
+welcome: "Ciao! Posso dirti prezzi e tempi, oppure farti ricontattare."
+low_confidence_reply: "Non ho capito bene: posso parlarti di prezzi e tempi."
+out_of_scope_reply: "Su questo non so aiutarti. Vuoi lasciarmi il tuo contatto?"
+exit_phrases: ["menu", "annulla", "esci"]   # per tornare al menu principale
+exit_reply: "Va bene. Dimmi pure se hai altre domande."
+error_reply: "Scusa, ho un problema tecnico momentaneo. Riprova tra poco."
+```
+
+## 4. Sezione FAQ: domande e risposte
+
+Le FAQ sono un reparto (`handler: faq`) dentro `departments`. Ogni voce ha una
+domanda e una risposta:
+
+```yaml
+departments:
+  - id: faq
+    handler: faq
+    description: "Domande su prezzi, pacchetti, tempi di consegna e hosting"
+    examples:
+      - "quanto costa un sito?"
+      - "in quanto tempo è pronto?"
+    options:
+      match: llm
+      faq:
+        - question: "Quanto costa un sito? (prezzo, prezzi, listino)"
+          answer: "Bronze 299 €, Silver 399 €, Gold 599 €. L'hosting è a parte."
+        - question: "In quanto tempo è pronto il sito? (tempi, consegna)"
+          answer: "Il sito è pronto in 48 ore da quando riceviamo testi e immagini."
+```
+
+- `description` ed `examples` servono al bot per capire **quando** una
+  domanda è una FAQ. Scrivi esempi come li scriverebbe un cliente.
+- `answer` è il testo che il bot risponde **parola per parola**. Il modello
+  sceglie quale risposta dare, ma non inventa prezzi o promesse.
+- Nella `question` puoi aggiungere tra parentesi altre parole con cui la gente
+  fa la stessa domanda: aiutano a trovarla.
+- `match: llm` fa scegliere la risposta al modello, che capisce anche domande
+  scritte in modo diverso. Senza modello (o se non risponde) il bot cerca per
+  parole chiave.
+- Se nessuna risposta va bene, il bot prova un altro reparto. Se nessuno
+  risponde, usa `out_of_scope_reply`.
+
+## 5. Sezione raccolta dati: il contatto
+
+Anche la raccolta dati è un reparto (`handler: form`). Elenchi i campi che vuoi
+e la domanda per ognuno:
+
+```yaml
+departments:
+  - id: contatto
+    handler: form
+    description: "L'utente vuole essere ricontattato o chiede un preventivo"
+    examples:
+      - "voglio essere ricontattato"
+      - "vorrei un preventivo"
+    sticky: true
+    options:
+      intro: "Volentieri! Mi servono pochi dati."
+      extract: llm
+      fields:
+        - {name: nome, label: Nome, ask: "Come ti chiami?"}
+        - {name: cognome, label: Cognome, ask: "E il cognome?"}
+        - {name: telefono, label: Telefono, type: phone, ask: "A che numero possiamo chiamarti?"}
+        - {name: email, label: Email, type: email, ask: "E la tua email?"}
+      consent:
+        ask: "Acconsenti a essere ricontattato con questi dati? Informativa: https://example.com/privacy (sì/no)"
+        refused: "Va bene, non invio nulla."
+      confirm: "Ecco il riepilogo:\n{summary}\nPosso inviarlo? (sì/no)"
+      submit_to: lead
+      done: "Grazie {nome}! Ti ricontatteremo presto."
+      failed: "Non sono riuscito a inviare la richiesta. Scrivici a info@example.com."
+```
+
+Come si comporta il bot:
+
+1. Quando l'utente chiede di essere ricontattato, entra in questo reparto e ci
+   resta (`sticky: true`) finché la raccolta non è finita o l'utente scrive
+   una frase di uscita come "annulla".
+2. Con `extract: llm` il modello legge le risposte in modo naturale: se
+   l'utente scrive "sono Mario Rossi, mario@example.com" il bot tiene nome,
+   cognome ed email in un colpo solo e chiede solo ciò che manca. Con
+   `extract: simple` prende ogni risposta così com'è, una domanda alla volta.
+3. **È il programma, non il modello, a controllare i dati**: un'email o un
+   telefono scritti male vengono rifiutati e la domanda viene ripetuta.
+4. Poi chiede il **consenso**. Senza un "sì" chiaro non invia niente.
+5. Mostra il **riepilogo** e chiede conferma. Con "no" ricomincia le domande.
+6. Invia i dati all'aggancio indicato in `submit_to`.
+
+I campi possibili:
+
+| Chiave | Significato |
+|---|---|
+| `name` | nome del campo, minuscolo senza spazi (si usa nell'aggancio come `{nome}`) |
+| `label` | come appare nel riepilogo |
+| `ask` | la domanda |
+| `type` | `text` (normale), `email`, `phone`, `number`, `choice` |
+| `choices` | con `type: choice`, le opzioni ammesse, es. `[Bronze, Silver, Gold]` |
+| `required: false` | campo facoltativo: l'utente può rispondere "salta" |
+
+Nei testi `done`, `failed` e `confirm` puoi usare i campi tra graffe, per
+esempio `{nome}`. In `confirm`, `{summary}` è il riepilogo completo.
+
+## 6. Sezione aggancio: dove vanno i dati
+
+In `outputs` dai un nome all'aggancio (qui `lead`, lo stesso di `submit_to`) e
+dici dove e come mandare i dati:
+
+```yaml
+outputs:
+  lead:
+    type: webhook
+    options:
+      url: "${LEAD_WEBHOOK_URL}"
+      method: POST
+      body: json
+      params:
+        nome: "{nome}"
+        cognome: "{cognome}"
+        telefono: "{telefono}"
+        email: "{email}"
+        origine: "chatbot"
+      timeout_seconds: 5
+      retries: 2
+```
+
+- **`url`**: l'indirizzo che riceve i dati. Se contiene una chiave segreta,
+  scrivila come `${NOME_VARIABILE}`: il valore vero lo metti nelle variabili
+  d'ambiente del server (come `export` sopra), così non finisce mai su GitHub.
+  Puoi anche scrivere l'indirizzo per intero, per esempio
+  `"https://hooks.zapier.com/hooks/catch/123/abc/"`, se non contiene segreti.
+- **`method`**: `POST` (i dati viaggiano nel corpo della richiesta) oppure
+  `GET` (i dati vengono aggiunti all'indirizzo, tipo
+  `pagina.php?nome=Mario&email=...`).
+- **`body`**: solo per POST. `json` per webhook e servizi come Zapier o Make;
+  `form` se l'indirizzo si aspetta i dati come un modulo HTML (tipico di una
+  pagina PHP).
+- **`params`**: la **mappatura**. A sinistra il nome del parametro che vuole
+  chi riceve, a destra cosa metterci: un campo tra graffe (`"{email}"`), un
+  testo fisso (`"chatbot"`) o un misto (`"{nome} {cognome}"`). Se togli
+  `params`, il bot manda tutti i campi con il loro nome.
+- Campi sempre disponibili oltre ai tuoi: `{submitted_at}` (data e ora
+  dell'invio), `{consent_at}` (data e ora del consenso), `{consent_text}`
+  (il testo del consenso), `{tenant}`, `{department}`.
+- **`headers`** (facoltativo): intestazioni, ad esempio
+  `Authorization: "Bearer ${LEAD_TOKEN}"`.
+- **`retries`**: se l'indirizzo non risponde o dà un errore del server, il bot
+  riprova fino a questo numero di volte. Se fallisce tutto, l'utente legge il
+  testo `failed`, che conviene dia un'alternativa (email o telefono).
+
+Esempio con GET verso una pagina PHP:
+
+```yaml
+outputs:
+  lead:
+    type: webhook
+    options:
+      url: "https://www.example.com/contatti.php"
+      method: GET
+      params: {n: "{nome}", c: "{cognome}", t: "{telefono}", e: "{email}"}
+```
+
+## 7. Il modello linguistico
+
+```yaml
+components:
+  llm: openai_compatible
+llm_options:
+  base_url: "https://api.mistral.ai/v1"
+  model: "mistral-small-latest"
+  api_key_env: MISTRAL_API_KEY
+```
+
+`api_key_env` è il **nome** della variabile d'ambiente che contiene la
+chiave, non la chiave. Funziona con qualsiasi servizio compatibile con questo
+formato cambiando `base_url` e `model`. Per provare senza chiave scrivi
+`llm: default` e togli `llm_options`.
+
+## 8. Mettere il chatbot sul sito
+
+```yaml
+server:
+  title: "Siti Veloci"
+  privacy_url: "https://example.com/privacy"
+  allowed_origins: ["https://www.sito-del-cliente.it"]
+  session_idle_minutes: 30
+```
+
+Sul server il bot si avvia con `deptbot serve configs/il-tuo-file.yaml --host
+0.0.0.0 --port 8000` (senza `--demo`). Poi, in ogni pagina HTML del sito,
+incolla questa riga subito prima di `</body>`:
+
+```html
+<script src="https://INDIRIZZO-DEL-BOT/widget.js" data-tenant="siti-veloci" defer></script>
+```
+
+- `data-tenant` è il valore di `tenant` nel file di configurazione.
+- `allowed_origins` elenca i siti autorizzati a usare il bot. Lasciarlo vuoto
+  va bene solo per le prove.
+- Facoltativi: `data-color="#e63946"` per il colore, `data-position="left"`
+  per metterlo a sinistra.
+
+Dove ospitare il server è ancora da decidere (sempre in UE). Finché non c'è un
+server, il bot si prova in locale come al punto 2.
+
+## 9. Privacy, in breve
+
+- I dati vengono inviati solo dopo un "sì" esplicito al consenso.
+- Le conversazioni restano in memoria e si cancellano dopo
+  `session_idle_minutes` di inattività. Non vengono salvate su disco.
+- Il widget dice all'utente che sta parlando con un assistente automatico e
+  mostra il link alla privacy.
+- Testi del consenso e informativa vanno fatti verificare (il progetto prevede
+  una revisione GDPR esterna prima di andare online).
+
+## 10. Problemi comuni
+
+- **`deptbot: command not found`**: hai aperto un nuovo Terminale. Rientra
+  nella cartella e riattiva l'ambiente con `source .venv/bin/activate`.
+- **Il bot risponde sempre "ho un problema tecnico"**: manca la chiave
+  `MISTRAL_API_KEY`, oppure non è valida.
+- **Il contatto non arriva**: controlla `LEAD_WEBHOOK_URL`. Il terminale del
+  bot scrive una riga `output failed` con il motivo (senza i dati personali).
+- **`unknown key`** con `deptbot validate`: una chiave scritta male o
+  indentata nel punto sbagliato.

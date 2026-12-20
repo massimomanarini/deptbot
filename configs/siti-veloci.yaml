@@ -68,22 +68,29 @@ departments:
     options:
       match: llm   # il modello sceglie la risposta giusta; il testo resta questo
       faq:
-        - ["quanto costa prezzo prezzi listino",
-           "Abbiamo tre pacchetti: Bronze a 299 €, Silver a 399 € e Gold a 599 €. Il prezzo è una tantum; l'hosting è a parte."]
-        - ["bronze",
-           "Bronze (299 €): sito di una pagina con fino a 5 sezioni, responsive, modulo contatti, SEO di base, 1 giro di modifiche. (Esempio)"]
-        - ["silver",
-           "Silver (399 €): fino a 5 pagine, mappa e link ai social, SEO di base su ogni pagina, 2 giri di modifiche. (Esempio)"]
-        - ["gold",
-           "Gold (599 €): fino a 10 pagine, sezione news, SEO avanzata, sito in due lingue, 3 giri di modifiche. (Esempio)"]
-        - ["differenza differenze pacchetti pacchetto confronto",
-           "In breve: Bronze (299 €) è una pagina sola, Silver (399 €) fino a 5 pagine, Gold (599 €) fino a 10 pagine con news, SEO avanzata e due lingue. Chiedimi di uno dei tre per i dettagli."]
-        - ["tempo tempi consegna pronto quando giorni ore",
-           "Il sito è pronto in 48 ore da quando riceviamo testi e immagini."]
-        - ["hosting dominio server",
-           "L'hosting non è compreso nel prezzo: possiamo consigliartene uno o pubblicare il sito sul tuo."]
-        - ["caratteristiche tecnologia veloce leggero wordpress html css",
-           "Sono siti in HTML e CSS, senza CMS: leggerissimi, velocissimi da caricare e con pochissima manutenzione."]
+        - question: "Quanto costa un sito? (prezzo, prezzi, listino)"
+          answer: "Abbiamo tre pacchetti: Bronze a 299 €, Silver a 399 € e Gold a 599 €. Il prezzo è una tantum; l'hosting è a parte."
+
+        - question: "Cosa comprende il pacchetto Bronze?"
+          answer: "Bronze (299 €): sito di una pagina con fino a 5 sezioni, responsive, modulo contatti, SEO di base, 1 giro di modifiche. (Esempio)"
+
+        - question: "Cosa comprende il pacchetto Silver?"
+          answer: "Silver (399 €): fino a 5 pagine, mappa e link ai social, SEO di base su ogni pagina, 2 giri di modifiche. (Esempio)"
+
+        - question: "Cosa comprende il pacchetto Gold?"
+          answer: "Gold (599 €): fino a 10 pagine, sezione news, SEO avanzata, sito in due lingue, 3 giri di modifiche. (Esempio)"
+
+        - question: "Che differenza c'è tra i pacchetti? (differenze, confronto)"
+          answer: "In breve: Bronze (299 €) è una pagina sola, Silver (399 €) fino a 5 pagine, Gold (599 €) fino a 10 pagine con news, SEO avanzata e due lingue. Chiedimi di uno dei tre per i dettagli."
+
+        - question: "In quanto tempo è pronto il sito? (tempi di consegna, giorni, ore)"
+          answer: "Il sito è pronto in 48 ore da quando riceviamo testi e immagini."
+
+        - question: "L'hosting è compreso? (dominio, server)"
+          answer: "L'hosting non è compreso nel prezzo: possiamo consigliartene uno o pubblicare il sito sul tuo."
+
+        - question: "Che caratteristiche hanno i siti? (tecnologia, veloce, leggero, WordPress, HTML, CSS)"
+          answer: "Sono siti in HTML e CSS, senza CMS: leggerissimi, velocissimi da caricare e con pochissima manutenzione."
 
   # --- Raccolta dati: il contatto (lead) ------------------------------------
   - id: contatto
