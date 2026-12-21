@@ -7,6 +7,9 @@ deptbot is built around a simple idea: one reusable core, one YAML file per clie
 > **Guida in italiano** per configurare un chatbot con FAQ, raccolta
 > contatti e aggancio webhook/GET/POST, senza scrivere codice:
 > [docs/guida/README.md](docs/guida/README.md).
+>
+> **Building a client's bot with an AI agent?** Start from the agent guide
+> (Italian): [docs/guida/agenti/README.md](docs/guida/agenti/README.md).
 
 ## Why deptbot
 

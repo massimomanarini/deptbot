@@ -122,6 +122,11 @@ model asks for them, consent), the output connection (GET, POST or webhook,
 the URL, the parameter mapping, where the secrets go). Every example in the
 guide is a config that `deptbot validate` accepts, checked by a test.
 
+Extended on 2026-12-21, asked by the project owner: `docs/guida/agenti/`, for
+the AI agents that build the clients' bots (method, full key reference,
+recipes, plug-ins, testing and errors). Tests keep its tables equal to the
+config models and run its examples.
+
 ### P.9 Abuse limits
 
 Asked by the project owner on 2026-12-21; to be done before P.8. ADR 0004

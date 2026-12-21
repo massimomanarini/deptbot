@@ -2,6 +2,9 @@
 
 Guidance for AI coding agents (Claude Code, Cursor, etc.) working on deptbot.
 
+Building or changing the bot of one client (a tenant YAML, a plug-in) rather
+than the framework? Follow `docs/guida/agenti/README.md`.
+
 ## Project layout
 
 - `src/deptbot/` — the framework core. Keep it small.
@@ -123,6 +126,10 @@ The target architecture is decided in `docs/adr/` and sequenced in
 - `docs/guida/` is the Italian guide for non-developers; every YAML block in
   it must stay valid (tests/test_guide.py). Update it when a config key it
   shows changes.
+- `docs/guida/agenti/` is the guide for agents that build a client's bot. Every
+  new feature is documented there too. Its reference tables must list every
+  config key with its default, and its YAML and Python examples are run
+  (tests/test_guide.py). A new `Options` model needs its table there.
 - Public docs in English; README is the entry point, docs/DESIGN.md is the
   rationale, docs/adr/ holds the decisions, docs/ROADMAP.md the plan,
   CLAUDE.md adds Claude Code operational context.
