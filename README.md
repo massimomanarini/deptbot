@@ -66,7 +66,7 @@ out_of_scope_reply: "Su questo non posso aiutarti."  # no department takes a tra
 exit_phrases: ["menu", "torna al menu", "esci"]      # for departments that set none
 exit_reply: "Ti riporto al menu principale."
 components:
-  llm: default            # mock; or openai_compatible (Mistral, ...), see llm_options
+  llm: default            # mock; or openai_compatible (Mistral, ...), claude
   vector_store: in_memory # or: qdrant, pinecone, pgvector...
 
 departments:

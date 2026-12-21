@@ -137,6 +137,15 @@ The daily limit counts messages, not tokens, and lives in memory: the token
 budget and usage accounting of ADR 0004 and ADR 0008 stay in step 7.3.
 Tests: `tests/test_limits.py`, dialogue `form/fake_contacts_refused`.
 
+### P.10 Claude as a second LLM provider
+
+Asked by the project owner on 2026-12-21, to test the bots locally with the
+Claude API; Mistral stays the default (Q1). A `claude` LLM on Anthropic's
+Messages API (extra `deptbot[claude]`), `--llm` and `--model` to try a tenant
+on another provider without editing it, and `deptbot check` to see whether
+the real model answers (the FAQ keyword fallback now logs a warning).
+Tests: `tests/test_claude.py`, the real SDK against a local fake API.
+
 ### P.8 Deployment — needs decision (Q2)
 
 Container image, configs and plug-ins mounted or baked in, secrets from the
@@ -439,7 +448,7 @@ store and provider adapters.
 
 ## Critical path
 
-M0 (pilot): `P.1 → P.2 → P.3 → P.4 → P.5 → P.6 → P.7 → P.9 → P.8`
+M0 (pilot): `P.1 → P.2 → P.3 → P.4 → P.5 → P.6 → P.7 → P.9 → P.10 → P.8`
 
 M1: `1.1 → 1.2, 1.3 → 1.4 → 2.1 → 2.4 → 2.5 → 3.1 → 3.2 → 3.4 → 6.1 → 6.2 → 6.3 → 5.2 → 7.1 → 7.2`
 

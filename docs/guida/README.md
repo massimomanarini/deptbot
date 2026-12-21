@@ -75,6 +75,38 @@ export MISTRAL_API_KEY=la-tua-chiave      # Windows: $env:MISTRAL_API_KEY="la-tu
 
 La chiave non va mai scritta nel file di configurazione né messa su GitHub.
 
+### Provare con Claude
+
+Gli esempi usano Mistral, ma puoi provarli con Claude senza modificare i file.
+Serve una chiave API, che si crea su <https://platform.claude.com> (è un conto
+separato dall'abbonamento a claude.ai e si paga a consumo). Dalla cartella
+`deptbot`, con l'ambiente attivo:
+
+```bash
+pip install -e ".[server,claude]"
+export ANTHROPIC_API_KEY=la-tua-chiave    # Windows: $env:ANTHROPIC_API_KEY="la-tua-chiave"
+deptbot check configs/massimo-manarini.yaml --llm claude
+```
+
+`deptbot check` fa **una domanda vera al modello**: se leggi `OK claude (...) ha
+risposto`, chiave e collegamento funzionano. Se leggi `ERRORE`, accanto c'è il
+motivo. Poi avvia il bot:
+
+```bash
+deptbot serve configs/massimo-manarini.yaml --demo --llm claude
+```
+
+e apri `http://127.0.0.1:8000/demo/massimo-manarini`. A ogni messaggio il
+Terminale scrive `claude answered` con il modello, il tempo e i token usati.
+Se invece compare `the model failed, using keywords`, quella risposta è stata
+scelta con le parole chiave e non da Claude.
+
+Il modello di base è `claude-sonnet-5-6`. Per provarne un altro, per esempio
+Haiku, che costa meno, aggiungi `--model claude-haiku-5-5`.
+
+Con questo collegamento i dati **non restano per forza in UE**: usalo per le
+prove, con dati inventati. Per i clienti il predefinito resta Mistral.
+
 ## 3. Com'è fatto il file di configurazione
 
 Il file è diviso in sezioni. Le righe che iniziano con `#` sono commenti e il
@@ -401,6 +433,11 @@ via email o SMS, che oggi non c'è.
   nella cartella e riattiva l'ambiente con `source .venv/bin/activate`.
 - **Il bot risponde sempre "ho un problema tecnico"**: manca la chiave
   `MISTRAL_API_KEY`, oppure non è valida.
+- **Windows non fa attivare l'ambiente** ("l'esecuzione di script è
+  disabilitata"): scrivi `Set-ExecutionPolicy -Scope Process Bypass` e riprova.
+  Vale solo per quella finestra.
+- **Non sai se il modello vero risponde**: `deptbot check` seguito dal file di
+  configurazione (sezione 2) lo dice, con il motivo se non risponde.
 - **Il contatto non arriva**: controlla `LEAD_WEBHOOK_URL`. Il terminale del
   bot scrive una riga `output failed` con il motivo (senza i dati personali).
 - **`unknown key`** con `deptbot validate`: una chiave scritta male o

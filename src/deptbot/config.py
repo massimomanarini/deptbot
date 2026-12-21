@@ -128,8 +128,12 @@ class TenantConfig(BaseModel):
 
 # -- loading -------------------------------------------------------------------------
 
-def load_tenant(path: str) -> TenantConfig:
-    """Load, validate and cross-check a tenant YAML file. Raises ConfigError."""
+def load_tenant(path: str, *, llm: str | None = None,
+                model: str | None = None) -> TenantConfig:
+    """Load, validate and cross-check a tenant YAML file. Raises ConfigError.
+
+    `llm` and `model` replace the file's choice (`deptbot serve --llm`), to try
+    a tenant on another provider without editing it."""
     import yaml
 
     try:
@@ -139,6 +143,13 @@ def load_tenant(path: str) -> TenantConfig:
         raise ConfigError(f"{path}: {e}") from None
     if not isinstance(raw, dict):
         raise ConfigError(f"{path}: a tenant config must be a mapping of keys")
+    if llm:
+        components = raw.get("components") or {}
+        if components.get("llm", "default") != llm:
+            raw["llm_options"] = {}  # they belong to the other provider
+        raw["components"] = {**components, "llm": llm}
+    if model:
+        raw["llm_options"] = {**(raw.get("llm_options") or {}), "model": model}
     return validate_tenant(raw, source=path)
 
 
@@ -166,7 +177,7 @@ def _import_builtins() -> None:
     import deptbot.defaults  # registers the in_memory store and mock llm
     import deptbot.handlers  # noqa: F401  (registers faq, rag, custom)
     import deptbot.outputs  # noqa: F401  (registers webhook)
-    import deptbot.llm  # noqa: F401  (registers openai_compatible)
+    import deptbot.llm  # noqa: F401  (registers claude, openai_compatible)
 
 
 def _check_registry(config: TenantConfig) -> list[str]:

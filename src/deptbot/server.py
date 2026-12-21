@@ -346,7 +346,7 @@ def _sse(event: str, data: dict) -> str:
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
-def serve(configs: list[str], host: str, port: int, demo: bool = False,
+def serve(configs: list[str | TenantConfig], host: str, port: int, demo: bool = False,
           trusted_proxies: str | None = None) -> None:
     import uvicorn
 

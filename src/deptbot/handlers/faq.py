@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import re
 from dataclasses import dataclass
 from typing import Literal
@@ -10,6 +11,8 @@ from deptbot.config import DepartmentConfig, HandlerOptions, TenantConfig
 from deptbot.ports import ChatRequest, HandlerResult, Message
 from deptbot.registry import build, register
 from deptbot.session import Session
+
+log = logging.getLogger("deptbot.handlers.faq")
 
 
 @register("handler", "faq")
@@ -46,6 +49,7 @@ class FAQHandler:
             return out
 
     def __init__(self, dept: DepartmentConfig, config: TenantConfig):
+        self.tenant, self.dept_id = config.tenant, dept.id
         self.faq: list[tuple[str, str]] = dept.options.get("faq", [])
         self.llm = (build("llm", config.components.get("llm", "default"), config)
                     if dept.options.get("match") == "llm" else None)
@@ -69,7 +73,9 @@ class FAQHandler:
             out = self.llm.chat(ChatRequest(
                 messages=[Message(role="system", content=system), *session.history[-4:]],
                 schema=FAQChoice)).content
-        except Exception:
+        except Exception as e:  # say so: the reply alone would hide the failure
+            log.warning("faq: the model failed, using keywords: tenant=%s department=%s "
+                        "error=%s", self.tenant, self.dept_id, e)
             return None
         entry = getattr(out, "entry", None)
         if isinstance(entry, int) and 0 <= entry <= len(self.faq):

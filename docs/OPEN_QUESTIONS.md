@@ -55,6 +55,9 @@ Still open: which vendor.
 Provisional default for the pilot (step P.4): Mistral's API through the
 `openai_compatible` adapter, because Mistral is an EU company. Its EU
 processing terms are to be checked on the contract before going live.
+The `claude` adapter (step P.10) was asked for by the project owner on
+2026-12-21 for local tests. Mistral stays the default: Anthropic's direct API
+offers no EU-only processing.
 Also needed: may different tenants use different providers? The design
 already allows it.
 
