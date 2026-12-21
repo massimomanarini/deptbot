@@ -16,7 +16,8 @@
   missing or empty gives an empty string. Without `params` the whole record
   is sent as is.
 - `${NAME}` in the url, headers and params is replaced by the environment
-  variable NAME when sending, so secrets never live in the YAML. A missing
+  variable NAME when sending, so secrets never live in the YAML. Only the
+  tenant's own text is expanded, never what a visitor wrote. A missing
   variable fails the send and names the variable, never a value.
 - Retries on network errors, timeouts and 5xx answers; a 4xx is final.
 
@@ -59,6 +60,17 @@ def expand_env(text: str) -> str:
             raise MissingSecret(m.group(1))
         return value
     return ENV_VAR.sub(sub, text)
+
+
+def fill(template: str, record: dict[str, Any]) -> str:
+    """A `params` template with its `${NAME}` and `{field}` filled in.
+
+    Only a `${NAME}` written in the template is a secret's name. The record
+    holds text typed by visitors: it must never be expanded, or "${API_KEY}"
+    given as a name would send the key out."""
+    parts = ENV_VAR.split(template)  # text, NAME, text, NAME, ..., text
+    return "".join(expand_env("${%s}" % part) if i % 2 else render(part, record)
+                   for i, part in enumerate(parts))
 
 
 @register("output", "webhook")
@@ -122,7 +134,7 @@ class WebhookOutput:
         if o.params is None:
             params = {k: "" if v is None else str(v) for k, v in record.items()}
         else:
-            params = {k: expand_env(render(v, record)) for k, v in o.params.items()}
+            params = {k: fill(v, record) for k, v in o.params.items()}
         url = expand_env(o.url)
         if not url.startswith(("https://", "http://")):
             raise MissingSecret(f"{o.url} (not an http or https address)")
