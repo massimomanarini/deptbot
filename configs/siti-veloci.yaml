@@ -43,6 +43,12 @@ server:
   messages_per_day: 500               # in tutto: il tetto alla spesa
   max_open_sessions: 500              # conversazioni aperte insieme
 
+# --- Telegram (guida, sezione 12) ---------------------------------------------
+# Lo stesso bot anche su Telegram. Si accende solo se la variabile d'ambiente
+# qui sotto contiene il token dato da @BotFather. Il token non va mai scritto qui.
+telegram:
+  token_env: TELEGRAM_BOT_TOKEN
+
 # --- Aggancio: dove vanno i contatti raccolti --------------------------------
 # L'indirizzo è in una variabile d'ambiente, non qui. Per una prova in locale:
 #   python examples/webhook_receiver.py   (riceve e stampa i contatti)

@@ -16,9 +16,10 @@ PyYAML is the only parser: hand-rolled YAML parsing is a bug factory.
 from __future__ import annotations
 
 import importlib
+import re
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 from .registry import get
 
@@ -83,6 +84,37 @@ class ServerConfig(BaseModel):
     title: str = "Assistente"                            # widget header
 
 
+class TelegramConfig(BaseModel):
+    """The tenant's Telegram bot (`telegram:` section, ADR 0010)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # NAME of the environment variable holding the bot token, never the token
+    token_env: str = "TELEGRAM_BOT_TOKEN"
+    welcome: str = ""  # reply to /start; empty = the tenant's `welcome`
+    # added to the welcome, with the link to `server.privacy_url` when set
+    notice: str = "Stai parlando con un assistente automatico."
+    privacy_label: str = "Informativa sulla privacy:"
+    unsupported_reply: str = "Per ora so leggere solo messaggi di testo."
+    too_long_reply: str = "Il messaggio è troppo lungo: puoi scriverlo più breve?"
+    slow_down_reply: str = ("Stai scrivendo troppo in fretta: aspetta un momento "
+                            "e riprova.")
+    # descriptions in Telegram's command menu
+    start_label: str = "Ricomincia da capo"
+    menu_label: str = "Torna al menu principale"
+    privacy_command_label: str = "Informativa sulla privacy"
+
+    @field_validator("token_env")
+    @classmethod
+    def _a_name(cls, v: str) -> str:
+        if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", v):
+            # the value is not repeated: it may be a token pasted by mistake
+            raise ValueError("must be the NAME of an environment variable, such as "
+                             "TELEGRAM_BOT_TOKEN. Never write the token in this file: "
+                             "if you did, revoke it with @BotFather")
+        return v
+
+
 class TenantConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -107,6 +139,7 @@ class TenantConfig(BaseModel):
     outputs: dict[str, OutputConfig] = Field(default_factory=dict)  # name -> output
     departments: list[DepartmentConfig] = Field(default_factory=list)
     server: ServerConfig = Field(default_factory=ServerConfig)
+    telegram: TelegramConfig | None = None  # None = not on Telegram
 
     @model_validator(mode="after")
     def _check_departments(self) -> TenantConfig:
