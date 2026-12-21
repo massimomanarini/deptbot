@@ -24,8 +24,10 @@ Guidance for AI coding agents (Claude Code, Cursor, etc.) working on deptbot.
     session unchanged.
   - `server.py` — HTTP gateway (extra `deptbot[server]`, FastAPI): sessions
     in memory with idle expiry and bounded history, SSE replies, per-tenant
-    `server:` limits (origins, message length, rate). The core never imports
-    it. `deptbot serve CONFIG...` runs it.
+    `server:` limits (origins, message length, rate, reply delay, messages
+    per session and per day, open sessions). Every limit is checked before
+    the orchestrator is called; waiting is done on the event loop, never in
+    a server thread. The core never imports it. `deptbot serve CONFIG...` runs it.
   - `defaults.py` — mock LLM, in-memory store and `memory` output (used by
     tests and demo). The mock triages the demo tenant by keyword and any
     other tenant by the departments' `description` and `examples`.

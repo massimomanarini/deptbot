@@ -84,6 +84,18 @@ def test_validate_value(ftype, raw, expected):
     assert validate_value(FieldSpec(name="f", ask="?", type=ftype), raw) == expected
 
 
+@pytest.mark.parametrize("raw", ["3333333333", "+39 333 333 3333", "1234567890",
+                                 "0987654321", "000000"])
+def test_invented_phone_is_refused(raw):
+    assert validate_value(FieldSpec(name="f", ask="?", type="phone"), raw) is None
+
+
+@pytest.mark.parametrize("raw", ["333 1234567", "+39 333 3334333", "02 12345678",
+                                 "+44 20 7946 0958"])
+def test_plausible_phone_is_kept(raw):
+    assert validate_value(FieldSpec(name="f", ask="?", type="phone"), raw)
+
+
 def test_choice_returns_the_configured_spelling():
     spec = FieldSpec(name="f", ask="?", type="choice", choices=["Gold", "Silver"])
     assert validate_value(spec, "gold") == "Gold"

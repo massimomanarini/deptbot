@@ -110,7 +110,11 @@ out_of_scope_reply: "Su questo non so aiutarti. Vuoi lasciarmi il tuo contatto?"
 exit_phrases: ["menu", "annulla", "esci"]   # per tornare al menu principale
 exit_reply: "Va bene. Dimmi pure se hai altre domande."
 error_reply: "Scusa, ho un problema tecnico momentaneo. Riprova tra poco."
+limit_reply: "Per ora non posso continuare. Scrivici a info@example.com."
 ```
+
+`limit_reply` è la frase che il bot usa quando raggiunge un limite di messaggi
+(sezione 9): conviene metterci un contatto alternativo.
 
 ## 4. Sezione FAQ: domande e risposte
 
@@ -325,10 +329,63 @@ incolla questa riga subito prima di `</body>`:
 - Facoltativi: `data-color="#e63946"` per il colore, `data-position="left"`
   per metterlo a sinistra.
 
+Se davanti al bot c'è un altro server che gli passa le visite (un *reverse
+proxy*, come succede in molti hosting), aggiungi
+`--trusted-proxies INDIRIZZO-DEL-PROXY`. Senza, tutti i visitatori sembrano la
+stessa persona e si bloccano a vicenda. Non serve se il proxy gira sulla stessa
+macchina. Non scrivere `*`: chiunque potrebbe fingersi un altro visitatore.
+
 Dove ospitare il server è ancora da decidere (sempre in UE). Finché non c'è un
 server, il bot si prova in locale come al punto 2.
 
-## 9. Privacy, in breve
+## 9. Protezione dagli abusi
+
+Un chatbot pubblico usa un modello a pagamento, quindi qualcuno potrebbe
+tempestarlo di messaggi e farti salire il conto. Questi limiti stanno nella
+sezione `server`. Se non li scrivi, valgono i numeri qui sotto (tranne il
+ritardo, che di base è spento):
+
+```yaml
+server:
+  title: "Siti Veloci"
+  allowed_origins: ["https://www.sito-del-cliente.it"]
+  messages_per_minute: 10             # per visitatore
+  reply_delay_seconds: 3              # di base 0: risponde subito
+  messages_per_session: 50            # per conversazione
+  messages_per_visitor_per_day: 100   # per visitatore, in un giorno
+  messages_per_day: 500               # tutti i visitatori insieme
+  max_open_sessions: 500              # conversazioni aperte nello stesso momento
+```
+
+- **`messages_per_minute`**: oltre questo numero il visitatore legge "Stai
+  scrivendo troppo in fretta". Anche aprire la chat conta come un messaggio.
+  La raccolta di un contatto richiede 7 o 8 messaggi: sotto 8 rischi di
+  bloccare un cliente vero.
+- **`reply_delay_seconds`**: la risposta non arriva mai prima di questi
+  secondi (da 0 a 30, anche con la virgola: `1.5`). Se il modello ci mette già
+  2 secondi e il ritardo è 3, il bot aspetta solo 1 secondo in più. Intanto
+  nella chat si vedono i puntini e un secondo messaggio nella stessa
+  conversazione viene rifiutato. Rallenta chi insiste in una conversazione,
+  non chi ne apre molte: per quello ci sono gli altri limiti.
+- **`messages_per_day`** è il **tetto alla spesa**. Raggiunto il limite, il bot
+  non usa più il modello e risponde con `limit_reply` fino al giorno dopo. Un
+  messaggio può richiedere più di una chiamata al modello.
+- **`messages_per_visitor_per_day`** evita che una sola persona consumi tutto
+  il tetto e lasci il bot muto per gli altri.
+- I conteggi si azzerano a mezzanotte (ora del server) e anche quando riavvii
+  il bot. Per questo imposta **anche un limite di spesa nel tuo account
+  Mistral**: vale qualunque cosa succeda al bot.
+- Un visitatore è riconosciuto dall'indirizzo di rete: chi naviga dallo stesso
+  ufficio può contare come uno solo.
+
+**Contatti falsi.** La raccolta dati rifiuta i numeri palesemente inventati
+(`3333333333`, `1234567890`) e le email usa e getta più note. Per cambiare
+l'elenco, nelle `options` del reparto scrivi per esempio
+`blocked_email_domains: ["mailinator.com", "yopmail.com"]`. Un contatto falso
+ma verosimile passa comunque: per escluderlo servirebbe un codice di conferma
+via email o SMS, che oggi non c'è.
+
+## 10. Privacy, in breve
 
 - I dati vengono inviati solo dopo un "sì" esplicito al consenso.
 - Le conversazioni restano in memoria e si cancellano dopo
@@ -338,7 +395,7 @@ server, il bot si prova in locale come al punto 2.
 - Testi del consenso e informativa vanno fatti verificare (il progetto prevede
   una revisione GDPR esterna prima di andare online).
 
-## 10. Problemi comuni
+## 11. Problemi comuni
 
 - **`deptbot: command not found`**: hai aperto un nuovo Terminale. Rientra
   nella cartella e riattiva l'ambiente con `source .venv/bin/activate`.

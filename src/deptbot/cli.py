@@ -24,6 +24,10 @@ def main(argv: list[str] | None = None) -> int:
     serve.add_argument("--port", type=int, default=8000)
     serve.add_argument("--demo", action="store_true",
                        help="also serve a test page with the widget at /demo/TENANT")
+    serve.add_argument("--trusted-proxies", metavar="IP[,IP...]",
+                       help="addresses or networks of the reverse proxy in front of "
+                            "the bot, whose X-Forwarded-For gives the visitor's IP "
+                            "(default: this machine only)")
     args = parser.parse_args(argv)
 
     if args.command == "serve":
@@ -33,7 +37,8 @@ def main(argv: list[str] | None = None) -> int:
             print('The gateway needs the server extra: pip install "deptbot[server]"')
             return 1
         try:
-            run(args.configs, args.host, args.port, demo=args.demo)
+            run(args.configs, args.host, args.port, demo=args.demo,
+                trusted_proxies=args.trusted_proxies)
         except ConfigError as e:
             print(f"ERROR {e}")
             return 1

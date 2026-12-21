@@ -1,0 +1,18 @@
+config: tests/configs/form.yaml
+title: A throw-away mailbox and an invented phone number are asked again
+turns:
+  - user: "voglio essere ricontattato"
+  - user: "Anna"
+  - user: "anna@mailinator.com"
+    expect:
+      department: contatto
+      reply_contains: ["non sembra valido", "Qual è la tua email?"]
+  - user: "anna@example.com"
+    expect:
+      reply_contains: ["telefono"]
+  - user: "3333333333"
+    expect:
+      reply_contains: ["numero di telefono non sembra valido"]
+  - user: "333 1234567"
+    expect:
+      reply_contains: ["Acconsenti"]

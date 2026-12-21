@@ -69,7 +69,14 @@ class ServerConfig(BaseModel):
     # empty = any origin (development only)
     allowed_origins: list[str] = Field(default_factory=list)
     max_message_chars: int = Field(default=1000, gt=0, le=10000)
-    messages_per_minute: int = Field(default=20, gt=0)   # per visitor (IP)
+    messages_per_minute: int = Field(default=10, gt=0)   # per visitor (IP)
+    # no reply is sent sooner than this after its message; 0 = at once
+    reply_delay_seconds: float = Field(default=0, ge=0, le=30)
+    # above these the reply is the tenant's `limit_reply`, without the model
+    messages_per_session: int = Field(default=50, gt=0)
+    messages_per_visitor_per_day: int = Field(default=100, gt=0)
+    messages_per_day: int = Field(default=500, gt=0)     # whole tenant
+    max_open_sessions: int = Field(default=500, gt=0)    # held in memory
     session_idle_minutes: int = Field(default=30, gt=0)  # then the session is deleted
     history_messages: int = Field(default=20, ge=4)      # kept per session
     privacy_url: str = ""                                # shown by the widget
@@ -92,6 +99,9 @@ class TenantConfig(BaseModel):
     # reply when the LLM provider fails; the session is left as it was
     error_reply: str = ("Scusa, ho un problema tecnico momentaneo. "
                         "Riprova tra qualche istante.")
+    # reply when a `server:` message limit is reached (conversation or day)
+    limit_reply: str = ("Per ora non posso continuare: ho raggiunto il numero massimo "
+                        "di messaggi. Puoi usare i contatti indicati sul sito.")
     components: dict[str, str] = Field(default_factory=dict)  # port -> impl name
     llm_options: dict[str, Any] = Field(default_factory=dict)  # the llm's Options
     outputs: dict[str, OutputConfig] = Field(default_factory=dict)  # name -> output
