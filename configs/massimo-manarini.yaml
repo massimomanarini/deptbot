@@ -23,6 +23,9 @@ out_of_scope_reply: >-
 exit_phrases: ["menu", "torna al menu", "annulla", "esci"]
 exit_reply: "Va bene. Dimmi pure se hai altre domande."
 
+limit_reply: >-
+  Per ora non posso continuare la conversazione. Trovi i contatti qui:
+  https://massimomanarini.com/#contatti
 # --- Il modello linguistico (LLM) -------------------------------------------
 # Come nel primo esempio: Mistral (UE), chiave in MISTRAL_API_KEY, mai qui.
 # Il modello sceglie solo QUALE risposta dare; il testo resta quello scritto
@@ -39,6 +42,13 @@ server:
   privacy_url: ""           # il bot non raccoglie dati personali
   allowed_origins: []        # in produzione: ["https://massimomanarini.com"]
   session_idle_minutes: 30
+  # Protezione dagli abusi (guida, sezione 9)
+  messages_per_minute: 10             # per visitatore
+  reply_delay_seconds: 0              # es. 3: ogni risposta arriva dopo almeno 3 secondi
+  messages_per_session: 50            # per conversazione
+  messages_per_visitor_per_day: 100   # per visitatore, in un giorno
+  messages_per_day: 500               # in tutto: il tetto alla spesa
+  max_open_sessions: 500              # conversazioni aperte insieme
 
 departments:
   # --- Chi è, iscrizioni, partner, contatti --------------------------------

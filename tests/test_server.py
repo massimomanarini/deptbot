@@ -68,10 +68,12 @@ def say(c: TestClient, tenant: str, sid: str, text: str, **headers):
 def test_dialogue_over_http(path):
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     config = offline(data["config"])
-    c = client(config)
+    clock = Clock()
+    c = client(config, clock=clock)
     MemoryOutput.sent.clear()
     sid = c.post(f"/v1/{config.tenant}/sessions").json()["session_id"]
     for turn in data["turns"]:
+        clock.now += 10  # a person's pace; the rate limit has its own tests
         reply, department = say(c, config.tenant, sid, turn["user"])
         expect = turn.get("expect") or {}
         if "department" in expect:

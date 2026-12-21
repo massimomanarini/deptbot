@@ -15,6 +15,9 @@ out_of_scope_reply: >-
   richiamiamo noi: scrivi "voglio essere ricontattato".
 exit_phrases: ["menu", "torna al menu", "annulla", "esci"]
 exit_reply: "Va bene, lasciamo stare. Dimmi pure se hai altre domande."
+limit_reply: >-
+  Per ora non posso continuare la conversazione. Puoi scriverci a
+  info@example.com.
 # --- Il modello linguistico (LLM) -------------------------------------------
 # Mistral (UE) come scelta provvisoria. La chiave sta nella variabile
 # d'ambiente MISTRAL_API_KEY, mai in questo file. I test usano un modello
@@ -32,6 +35,13 @@ server:
   privacy_url: "https://example.com/privacy"
   allowed_origins: []        # in produzione: ["https://www.sito-del-cliente.it"]
   session_idle_minutes: 30   # dopo 30 minuti di silenzio la conversazione si cancella
+  # Protezione dagli abusi (guida, sezione 9)
+  messages_per_minute: 10             # per visitatore
+  reply_delay_seconds: 0              # es. 3: ogni risposta arriva dopo almeno 3 secondi
+  messages_per_session: 50            # per conversazione
+  messages_per_visitor_per_day: 100   # per visitatore, in un giorno
+  messages_per_day: 500               # in tutto: il tetto alla spesa
+  max_open_sessions: 500              # conversazioni aperte insieme
 
 # --- Aggancio: dove vanno i contatti raccolti --------------------------------
 # L'indirizzo è in una variabile d'ambiente, non qui. Per una prova in locale:

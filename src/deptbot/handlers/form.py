@@ -58,6 +58,12 @@ EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 PHONE_CHARS = re.compile(r"[\s.\-/()]")
 PHONE = re.compile(r"^\+?\d{6,15}$")
 MAX_TEXT = 500
+DIGIT_RUNS = "01234567890123456789"
+# throw-away mailboxes; a tenant can replace the list (`blocked_email_domains`)
+DISPOSABLE_DOMAINS = (
+    "10minutemail.com", "getnada.com", "guerrillamail.com", "maildrop.cc",
+    "mailinator.com", "sharklasers.com", "temp-mail.org", "tempmail.com",
+    "trashmail.com", "yopmail.com")
 
 DEFAULT_INVALID = {
     "text": "Non ho capito, puoi ripetere?",
@@ -101,6 +107,14 @@ class ConsentSpec(_Strict):
     refused: str = "Va bene, non invio nulla. Se cambi idea sono qui."
 
 
+def _fake_phone(value: str) -> bool:
+    """Obviously invented: one repeated digit (3333333333) or a plain run
+    (1234567890). Whether a plausible number exists cannot be known here."""
+    digits = re.sub(r"^(\+39|0039)", "", value).lstrip("+")
+    return (len(set(digits)) == 1 or digits in DIGIT_RUNS
+            or digits in DIGIT_RUNS[::-1])
+
+
 def validate_value(spec: FieldSpec, raw: Any) -> str | None:
     """The normalized value, or None if it is not valid for the field."""
     if raw is None:
@@ -114,7 +128,7 @@ def validate_value(spec: FieldSpec, raw: Any) -> str | None:
             return None
     elif spec.type == "phone":
         value = PHONE_CHARS.sub("", value)
-        if not PHONE.match(value):
+        if not PHONE.match(value) or _fake_phone(value):
             return None
     elif spec.type == "number":
         try:
@@ -141,6 +155,8 @@ class FormHandler:
         confirm: str = "Ecco il riepilogo:\n{summary}\nConfermi l'invio? (sì/no)"
         confirm_again: str = "Rispondi sì per inviare o no per correggere."
         submit_to: str = Field(min_length=1)
+        blocked_email_domains: list[str] = Field(
+            default_factory=lambda: list(DISPOSABLE_DOMAINS))
         done: str = "Grazie, richiesta inviata."
         failed: str = "Non sono riuscito a inviare la richiesta, riprova più tardi."
         skip_words: list[str] = Field(default_factory=lambda: ["salta", "no", "nessuno"])
@@ -171,6 +187,7 @@ class FormHandler:
         self.output = build_output(config, self.opts.submit_to)
         self.llm = (build("llm", config.components.get("llm", "default"), config)
                     if self.opts.extract == "llm" else None)
+        self._blocked = {d.lower() for d in self.opts.blocked_email_domains}
         self._yes = {normalize(w) for w in self.opts.yes_words}
         self._no = {normalize(w) for w in self.opts.no_words}
         self._skip = {normalize(w) for w in self.opts.skip_words}
@@ -210,6 +227,8 @@ class FormHandler:
             if spec is None or (name in values and name != asked and values[name]):
                 continue
             value = validate_value(spec, raw)
+            if value and spec.type == "email" and value.split("@")[1] in self._blocked:
+                value = None
             if value is not None:
                 values[name] = value
             elif name == asked:

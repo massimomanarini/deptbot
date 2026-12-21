@@ -122,6 +122,21 @@ model asks for them, consent), the output connection (GET, POST or webhook,
 the URL, the parameter mapping, where the secrets go). Every example in the
 guide is a config that `deptbot validate` accepts, checked by a test.
 
+### P.9 Abuse limits
+
+Asked by the project owner on 2026-12-21; to be done before P.8. ADR 0004
+("Abuse limits") and the rest of step 7.3 that the pilot needs. In the
+tenant's `server:` section: a lower default rate (10 per minute per visitor),
+`reply_delay_seconds` (minimum reply time, waited on the event loop; a message
+sent before the reply is refused), messages per session, per visitor per day
+and per tenant per day (above them: `limit_reply`, no model call), open
+sessions. `deptbot serve --trusted-proxies`. The form refuses obviously
+invented phone numbers and throw-away mailboxes.
+
+The daily limit counts messages, not tokens, and lives in memory: the token
+budget and usage accounting of ADR 0004 and ADR 0008 stay in step 7.3.
+Tests: `tests/test_limits.py`, dialogue `form/fake_contacts_refused`.
+
 ### P.8 Deployment — needs decision (Q2)
 
 Container image, configs and plug-ins mounted or baked in, secrets from the
@@ -424,7 +439,7 @@ store and provider adapters.
 
 ## Critical path
 
-M0 (pilot): `P.1 → P.2 → P.3 → P.4 → P.5 → P.6 → P.7 → P.8`
+M0 (pilot): `P.1 → P.2 → P.3 → P.4 → P.5 → P.6 → P.7 → P.9 → P.8`
 
 M1: `1.1 → 1.2, 1.3 → 1.4 → 2.1 → 2.4 → 2.5 → 3.1 → 3.2 → 3.4 → 6.1 → 6.2 → 6.3 → 5.2 → 7.1 → 7.2`
 

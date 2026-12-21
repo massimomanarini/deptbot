@@ -143,6 +143,7 @@ widget.
 
 - [ ] LLM provider plug-ins (Mistral, OpenAI, Ollama)
 - [x] FastAPI gateway with server-sent events (in-memory sessions)
+- [x] Abuse limits per tenant (rate, reply delay, daily cap, open sessions)
 - [x] Web widget (one script tag, see `deptbot serve --demo`)
 - [ ] AuthGateway port + GDPR session policy
 - [ ] Vector store plug-ins (Qdrant, pgvector)
