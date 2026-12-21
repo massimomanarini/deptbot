@@ -161,3 +161,42 @@ def test_whole_url_from_environment(server, monkeypatch):
     result = output(url="${LEAD_URL}").send(RECORD, CTX)
     assert not result.ok and "LEAD_URL" in result.error
     assert len(server.requests) == 1
+
+
+# --- secrets and visitor text ---------------------------------------------------------
+
+@pytest.mark.parametrize("options", [
+    {"params": {"n": "{nome}"}},
+    {"params": {"n": "{nome}"}, "body": "form"},
+    {"params": {"n": "{nome}"}, "method": "GET"},
+    {},
+    {"method": "GET"},
+], ids=["json", "form", "get", "json-whole-record", "get-whole-record"])
+@pytest.mark.parametrize("text", ["${HOOK_KEY}", "{${HOOK_KEY}}", "{email}${HOOK_KEY}"])
+def test_visitor_text_is_never_expanded(server, monkeypatch, options, text):
+    monkeypatch.setenv("HOOK_KEY", "s3cret")
+    assert output(url=server.url, **options).send({"nome": text, "email": "x@y.it"}, CTX).ok
+    req, = server.requests
+    assert "s3cret" not in req["path"] + req["body"] + str(req["headers"])
+    assert text in urllib.parse.unquote_plus(req["path"] + req["body"])
+
+
+def test_visitor_text_cannot_split_a_variable(server, monkeypatch):
+    """Two fields side by side must not form a ${NAME} together."""
+    monkeypatch.setenv("HOOK_KEY", "s3cret")
+    out = output(url=server.url, params={"x": "{a}{b}"})
+    assert out.send({"a": "${HOOK_", "b": "KEY}"}, CTX).ok
+    assert json.loads(server.requests[0]["body"]) == {"x": "${HOOK_KEY}"}
+
+
+def test_unknown_variable_in_visitor_text_does_not_block_the_send(server, monkeypatch, caplog):
+    monkeypatch.delenv("NOPE", raising=False)
+    assert output(url=server.url, params={"n": "{nome}"}).send({"nome": "${NOPE}"}, CTX).ok
+    assert "NOPE" not in caplog.text
+
+
+def test_secret_in_params_template(server, monkeypatch):
+    monkeypatch.setenv("HOOK_KEY", "s3{cr}et")  # braces in a secret are kept
+    out = output(url=server.url, params={"auth": "k=${HOOK_KEY};{nome}"})
+    assert out.send(RECORD, CTX).ok
+    assert json.loads(server.requests[0]["body"]) == {"auth": "k=s3{cr}et;Anna Rossi"}
