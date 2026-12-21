@@ -6,6 +6,10 @@ la **raccolta dei dati** di chi vuole essere ricontattato e l'**aggancio** che
 manda quei dati a un indirizzo web (un webhook, oppure una pagina chiamata con
 GET o POST).
 
+> **Sei un agente AI, o ne stai incaricando uno?** Per costruire il bot di un
+> cliente c'è la [guida per gli agenti](agenti/README.md): procedura, tutte le
+> chiavi, ricette complete, plugin, collaudo ed errori.
+
 Tutto si configura in **un solo file di testo** per cliente, in formato YAML.
 Non serve scrivere codice. L'esempio completo da copiare è
 [`configs/siti-veloci.yaml`](../../configs/siti-veloci.yaml): un'agenzia
