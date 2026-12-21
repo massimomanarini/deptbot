@@ -122,6 +122,7 @@ class TelegramChannel:
         self._sessions: dict[int, str] = {}
         self._waiting: dict[int, deque[dict]] = {}  # chat -> messages, while busy
         self._warned: dict[int, float] = {}         # chat -> last "slow down"
+        self._told: set[int] = set()  # chats that saw the review notice
         self._tasks: set[asyncio.Task] = set()
 
     # -- receiving -----------------------------------------------------------------
@@ -230,8 +231,8 @@ class TelegramChannel:
         command = text.split()[0].split("@")[0].lower()
         if command == "/start":  # what follows (t.me/bot?start=...) is not used
             self._forget(chat_id)
-            return self._welcome()
-        if command == "/help":
+        if command in ("/start", "/help"):
+            self._told.add(chat_id)
             return self._welcome()
         if command == "/privacy" and self._privacy():
             return self._privacy()
@@ -251,6 +252,9 @@ class TelegramChannel:
                 await self.sleep(wait)
         finally:
             typing.cancel()
+        if self.tenant.recorder and chat_id not in self._told:
+            self._told.add(chat_id)  # a chat older than review mode: no /start
+            return self.tenant.with_notice(reply)
         return reply
 
     def _turn(self, chat_id: int, entry: Entry, text: str | None) -> str:
@@ -282,7 +286,7 @@ class TelegramChannel:
     def _welcome(self) -> str:
         notice = " ".join(p for p in (self.texts.notice, self._privacy()) if p)
         welcome = (self.texts.welcome or self.tenant.config.welcome).strip()
-        return f"{welcome}\n\n{notice}".strip()
+        return self.tenant.with_notice(f"{welcome}\n\n{notice}".strip())
 
     # -- sending -------------------------------------------------------------------
 

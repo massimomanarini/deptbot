@@ -17,7 +17,8 @@ Endpoints, per tenant:
 
 - Sessions live in memory, are deleted after `server.session_idle_minutes`
   without messages, and keep the last `server.history_messages` messages.
-  Nothing is written to disk; transcripts are not stored.
+  Nothing is written to disk, unless the tenant is in review mode (`review:`,
+  ADR 0011): then its conversations are kept, masked, for a few days.
 - One message of a session is processed at a time: another one sent before
   the reply is refused (429).
 - Per tenant: allowed origins, maximum message length, messages per minute
@@ -52,9 +53,14 @@ from pydantic import BaseModel, ConfigDict
 
 from deptbot.config import TenantConfig
 from deptbot.gateway import Entry, Gateway, Tenant
+from deptbot.review import folder, purge
 from deptbot.telegram import TelegramAPI, telegram_channels
 
 WIDGET = Path(__file__).resolve().parent / "static" / "widget.js"
+
+PURGE_SECONDS = 3600
+
+log = logging.getLogger("deptbot.server")
 
 
 class MessageIn(BaseModel):
@@ -99,11 +105,23 @@ def create_app(configs: list[str | TenantConfig], *, clock=time.monotonic,
     tenants = gateway.tenants
     channels = telegram_channels(gateway, telegram_api, sleep) if telegram_api else []
 
+    async def purge_old_conversations():
+        while True:
+            for tenant in tenants.values():
+                try:
+                    await asyncio.to_thread(purge, tenant.config)
+                except Exception as e:  # must not end the loop: try again later
+                    log.error("purge failed: tenant=%s error=%s", tenant.config.tenant,
+                              type(e).__name__)
+            await asyncio.sleep(PURGE_SECONDS)
+
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         for channel in channels:
             channel.start()
+        purging = asyncio.create_task(purge_old_conversations())
         yield
+        purging.cancel()
         for channel in channels:
             channel.stop()
 
@@ -164,12 +182,12 @@ def create_app(configs: list[str | TenantConfig], *, clock=time.monotonic,
         session = gateway.open_session(t)
         if session is None:
             raise HTTPException(503, "too many open sessions, try later")
-        return {"session_id": session.session_id, "welcome": t.config.welcome}
+        return {"session_id": session.session_id, "welcome": t.welcome}
 
     @app.delete("/v1/{tenant}/sessions/{session_id}")
     def delete_session(tenant: str, session_id: str, request: Request):
         t = tenant_for(tenant, request)
-        gateway.sessions.delete(t.config.tenant, session_id)
+        gateway.delete_session(t, session_id)
         return JSONResponse(status_code=204, content=None)
 
     @app.post("/v1/{tenant}/sessions/{session_id}/messages")
@@ -227,6 +245,10 @@ def serve(configs: list[str | TenantConfig], host: str, port: int, demo: bool = 
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     app = create_app(configs, demo=demo, telegram_api=TelegramAPI)
+    for tenant in app.state.tenants.values():
+        if tenant.recorder:
+            print(f"Revisione ({tenant.config.tenant}): conversazioni salvate in {folder()} "
+                  f"per {tenant.config.review.retention_days} giorni", flush=True)
     if demo:
         for tenant in app.state.tenants:
             print(f"Pagina di prova: http://{host}:{port}/demo/{tenant}")

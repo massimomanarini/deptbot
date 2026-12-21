@@ -123,6 +123,7 @@ spazi, mai il tasto Tab.
 | `components`, `llm_options` | quale modello linguistico usare |
 | `server` | titolo del widget, link privacy, siti autorizzati |
 | `telegram` | lo stesso bot anche su Telegram (sezione 12) |
+| `review` | conservare le conversazioni per rileggerle (sezione 13) |
 | `outputs` | **l'aggancio**: dove mandare i dati raccolti |
 | `departments` | i **reparti**: le FAQ e la raccolta dati |
 
@@ -426,7 +427,8 @@ via email o SMS, che oggi non c'è.
 
 - I dati vengono inviati solo dopo un "sì" esplicito al consenso.
 - Le conversazioni restano in memoria e si cancellano dopo
-  `session_idle_minutes` di inattività. Non vengono salvate su disco.
+  `session_idle_minutes` di inattività. Non vengono salvate su disco, a meno che
+  tu non accenda la revisione (sezione 13).
 - Il widget dice all'utente che sta parlando con un assistente automatico e
   mostra il link alla privacy.
 - Testi del consenso e informativa vanno fatti verificare (il progetto prevede
@@ -561,8 +563,8 @@ giorno. Con `reply_delay_seconds` il bot mostra "sta scrivendo..." e aspetta.
 ### Privacy
 
 - I messaggi passano dai **server di Telegram**, che non garantisce che restino
-  in UE, e rimangono nella chat di chi scrive. deptbot non li salva, ma non può
-  cancellarli da Telegram. Se un cliente ha il vincolo "tutto in UE", va deciso
+  in UE, e rimangono nella chat di chi scrive. deptbot li salva solo se accendi la revisione
+  (sezione 13), e in ogni caso non può cancellarli da Telegram. Se un cliente ha il vincolo "tutto in UE", va deciso
   con lui e con chi fa la revisione GDPR **prima** di accendere Telegram,
   soprattutto se il bot raccoglie contatti.
 - Telegram chiede che ogni bot abbia un'informativa sulla privacy. Compila
@@ -587,3 +589,70 @@ giorno. Con `reply_delay_seconds` il bot mostra "sta scrivendo..." e aspetta.
   Il bot riprova da solo.
 - **Il bot non risponde ma il sito sì**: controlla che il Terminale mostri la
   riga con il link `t.me` e che sia proprio il bot a cui stai scrivendo.
+
+## 13. Rileggere le conversazioni
+
+Per capire se il bot risponde bene bisogna leggere cosa gli scrivono davvero. La
+**modalità revisione** conserva le conversazioni per qualche giorno, sul computer
+dove gira il bot, e poi le cancella da sola. Di base è spenta.
+
+### Provarla
+
+1. Avvia il bot aggiungendo `--review`:
+
+```bash
+deptbot serve configs/siti-veloci.yaml --demo --review
+```
+
+   Il Terminale scrive `Revisione (siti-veloci): conversazioni salvate in ...`.
+2. Scrivi al bot dalla pagina di prova o da Telegram.
+3. In un secondo Terminale (cartella `deptbot`, ambiente attivo) apri la pagina
+   con le conversazioni:
+
+```bash
+deptbot review configs/siti-veloci.yaml
+```
+
+   La pagina è una fotografia: per vedere i messaggi nuovi ripeti il comando.
+
+### Usare la pagina
+
+- **Con un problema** mostra solo le conversazioni in cui il bot non ha capito, ha
+  detto che l'argomento è fuori tema, ha avuto un guasto o ha raggiunto un limite.
+- Il bot non può sapere se una risposta data con sicurezza era **sbagliata**: per
+  quello serve che tu legga anche le altre.
+- Su ogni risposta c'è **Segna come sbagliata**, con lo spazio per scrivere cosa
+  avrebbe dovuto dire. In basso, **Copia le segnalazioni** prepara un testo da
+  incollare nella chat con chi corregge il bot, per esempio Claude. Copialo prima
+  di chiudere la pagina: i segni non vengono salvati.
+
+Il bot non impara da solo: migliora quando si correggono domande, risposte ed
+esempi nel suo file.
+
+### Tenerla accesa
+
+```yaml
+review:
+  enabled: true
+  retention_days: 30     # da 1 a 90 giorni dall'ultimo messaggio
+  notice: "Per migliorare il servizio, questa conversazione viene conservata per un periodo limitato."
+```
+
+`notice` è la frase che il visitatore legge insieme al benvenuto.
+
+### Privacy
+
+- Prima di salvare, il programma **oscura** i dati raccolti dal bot (nome,
+  telefono, email...), le email, i numeri lunghi, i codici fiscali e gli IBAN: al
+  loro posto leggi `[nome]` o `[email]`. Non è infallibile: un nome scritto in
+  mezzo a una frase può restare. Tratta le conversazioni come dati personali.
+- Vengono salvate in una cartella `.deptbot/revisione` dentro la tua cartella
+  utente, fuori dal progetto, così non possono finire su GitHub. Per usarne
+  un'altra imposta la variabile `DEPTBOT_REVIEW_DIR`.
+- La cancellazione avviene mentre il bot è acceso, o quando usi `deptbot review`.
+  Se spegni tutto, i file restano lì.
+- Se una persona chiede di cancellare la sua conversazione, trova il **codice**
+  nella pagina e scrivi `deptbot review configs/siti-veloci.yaml --delete CODICE`.
+  Con `--delete tutte` le cancelli tutte.
+- Prima di accenderla sul sito di un cliente, fai verificare durata, avviso e
+  informativa nella revisione GDPR.

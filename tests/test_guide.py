@@ -141,7 +141,7 @@ def _models() -> dict[str, type[BaseModel]]:
     cfg._import_builtins()
     models = {"tenant": cfg.TenantConfig, "department": cfg.DepartmentConfig,
               "output": cfg.OutputConfig, "server": cfg.ServerConfig,
-              "telegram": cfg.TelegramConfig,
+              "telegram": cfg.TelegramConfig, "review": cfg.ReviewConfig,
               "form.field": form.FieldSpec, "form.consent": form.ConsentSpec}
     for port, names in registry._REGISTRY.items():
         for name, cls in names.items():

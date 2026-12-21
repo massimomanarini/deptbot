@@ -86,7 +86,9 @@ online; per una prova usa un segnaposto evidente e dillo nella consegna.
 10. **Modello**: di base Mistral, perché i dati devono restare in UE. Un altro
     fornitore lo decide il proprietario del progetto.
 11. **Telegram**: serve? I messaggi escono dai soli server UE: decide il cliente.
-12. **Traffico previsto e spesa massima**: per i limiti della sezione `server`.
+12. **Revisione**: si possono conservare le conversazioni per qualche giorno, per
+    migliorare il bot? Va scritto nell'informativa: decide il cliente.
+13. **Traffico previsto e spesa massima**: per i limiti della sezione `server`.
 
 **Non inventare mai** prezzi, tempi, garanzie, contatti o testi legali. Se un
 dato manca, scrivi una risposta che rimanda al contatto alternativo.
@@ -137,7 +139,7 @@ dato manca, scrivi una risposta che rimanda al contatto alternativo.
   comportarsi bene.
 - **Non allentare la validazione** e non modificare un test perché passi.
 - **Le domande aperte** in [OPEN_QUESTIONS.md](../../OPEN_QUESTIONS.md)
-  (fornitore, hosting, trascrizioni, lingue) le decide il proprietario.
+  (fornitore, hosting, lingue) le decide il proprietario.
 
 ## 6. Quando il lavoro è finito
 
@@ -160,7 +162,8 @@ d'ambiente impostare e quali decisioni spettano a lei.
 Non prometterlo e non simularlo nel YAML:
 
 - accesso verificato, aree riservate, azioni che modificano dati;
-- salvataggio delle conversazioni, statistiche, pannello di controllo;
+- statistiche e pannello di controllo online; le conversazioni si possono
+  conservare e rileggere solo sul computer del bot ([revisione](collaudo.md#rileggere-le-conversazioni-vere));
 - passaggio a un operatore umano in chat (si può raccogliere il contatto);
 - caricamento automatico di documenti o lettura di un sito;
 - allegati, immagini, pulsanti e testo formattato; link cliccabili nel widget

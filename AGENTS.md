@@ -31,6 +31,11 @@ than the framework? Follow `docs/guida/agenti/README.md`.
   - `gateway.py` — what the channels share: sessions in memory, the counters
     behind the tenant's `server:` limits, one turn. New channels go through
     `Gateway.turn`, never straight to the orchestrator.
+  - `review.py`, `review_page.py` — review mode (ADR 0011): when a tenant sets
+    `review.enabled`, `Gateway.turn` hands each turn to a `Recorder`, which
+    masks it and writes it to a local folder, never inside a git repository.
+    Anything new that stores or shows message text goes through its `Masker`.
+    `deptbot review CONFIG` builds the page to read them.
   - `telegram.py` — Telegram channel (ADR 0010), started by `deptbot serve`
     for tenants with a `telegram:` section and the token in the environment.
     The token, message texts and chat ids never reach a log or an error.
