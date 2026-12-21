@@ -118,6 +118,7 @@ spazi, mai il tasto Tab.
 | `tenant`, `welcome`, … | nome del cliente e frasi generali del bot |
 | `components`, `llm_options` | quale modello linguistico usare |
 | `server` | titolo del widget, link privacy, siti autorizzati |
+| `telegram` | lo stesso bot anche su Telegram (sezione 12) |
 | `outputs` | **l'aggancio**: dove mandare i dati raccolti |
 | `departments` | i **reparti**: le FAQ e la raccolta dati |
 
@@ -442,3 +443,143 @@ via email o SMS, che oggi non c'è.
   bot scrive una riga `output failed` con il motivo (senza i dati personali).
 - **`unknown key`** con `deptbot validate`: una chiave scritta male o
   indentata nel punto sbagliato.
+
+## 12. Il chatbot su Telegram
+
+Lo stesso bot del sito può rispondere anche su Telegram. Le persone aprono un
+link come `https://t.me/nome_del_tuo_bot`, premono *Avvia* e scrivono. Reparti,
+risposte, raccolta contatti, consenso e aggancio sono quelli già configurati:
+non c'è niente da riscrivere.
+
+### Accenderlo, passo per passo
+
+1. **Crea il bot su Telegram.** Apri <https://t.me/BotFather> (è il bot
+   ufficiale di Telegram, controlla che abbia la spunta) e scrivi `/newbot`. Ti
+   chiede un **nome** (quello che vedono le persone, per esempio "Siti Veloci")
+   e uno **username**, che deve finire con `bot`, per esempio
+   `siti_veloci_bot`. Lo username forma il link e non si può cambiare dopo.
+2. **Copia il token.** BotFather risponde con un codice tipo
+   `123456789:AAH...`. È una password: chi ce l'ha controlla il bot. Non
+   scriverlo nel file di configurazione, in una chat o su GitHub. Se ti
+   scappa, scrivi `/revoke` a BotFather e te ne dà uno nuovo.
+3. **Aggiungi la sezione al file del cliente** (nei due esempi c'è già):
+
+```yaml
+telegram:
+  token_env: TELEGRAM_BOT_TOKEN
+```
+
+4. **Metti il token nella variabile d'ambiente e avvia il bot**, nello stesso
+   Terminale:
+
+```bash
+export TELEGRAM_BOT_TOKEN=il-tuo-token    # Windows: $env:TELEGRAM_BOT_TOKEN="il-tuo-token"
+deptbot serve configs/siti-veloci.yaml --demo
+```
+
+   Per provarlo con Claude aggiungi `--llm claude`, come nella sezione 2.
+5. Il Terminale scrive `Telegram (siti-veloci): il bot è su
+   https://t.me/...`: apri quel link dal telefono o dal computer e scrivi.
+
+**Funziona anche dal tuo computer**, senza un server pubblico: è il programma
+che chiede a Telegram se ci sono messaggi nuovi. Però risponde solo finché
+`deptbot serve` è acceso e il computer è collegato. Per averlo sempre attivo
+serve il server della sezione 8. Se resta spento per poco, al riavvio risponde
+ai messaggi arrivati nel frattempo.
+
+### Il link da dare alle persone
+
+`https://t.me/nome_del_tuo_bot` va bene ovunque: un pulsante sul sito, la firma
+delle email, i social, un codice QR su un volantino. Per esempio, sul sito:
+
+```html
+<a href="https://t.me/nome_del_tuo_bot">Scrivici su Telegram</a>
+```
+
+Nome, foto e descrizione del bot si cambiano da BotFather con `/mybots`.
+
+### Cosa cambia rispetto al sito
+
+- **Comandi.** Nel menu di Telegram compaiono `/start` (ricomincia da capo),
+  `/menu` (torna al menu principale, come il pulsante del widget) e, se c'è
+  `privacy_url`, `/privacy`. Funziona anche `/help`, che ripete il benvenuto.
+  Le frasi di uscita ("menu", "annulla") valgono come sul sito.
+- **Solo testo.** A foto, vocali e adesivi risponde con `unsupported_reply`.
+- **Solo chat private.** Se qualcuno lo aggiunge a un gruppo, lì non risponde.
+- **Più messaggi di fila.** Su Telegram si scrive a pezzi ("ciao", "quanto
+  costa?"): il bot risponde a tutti, uno alla volta e in ordine.
+- **Link.** Gli indirizzi nelle risposte diventano cliccabili da soli.
+
+### Le chiavi della sezione `telegram`
+
+Sono tutte facoltative. Questi sono i valori di base, tranne `welcome`:
+
+```yaml
+telegram:
+  token_env: TELEGRAM_BOT_TOKEN
+  welcome: "Ciao! Chiedimi pure prezzi e tempi dei nostri siti."
+  notice: "Stai parlando con un assistente automatico."
+  privacy_label: "Informativa sulla privacy:"
+  unsupported_reply: "Per ora so leggere solo messaggi di testo."
+  too_long_reply: "Il messaggio è troppo lungo: puoi scriverlo più breve?"
+  slow_down_reply: "Stai scrivendo troppo in fretta: aspetta un momento e riprova."
+  start_label: "Ricomincia da capo"
+  menu_label: "Torna al menu principale"
+  privacy_command_label: "Informativa sulla privacy"
+```
+
+| Chiave | Significato |
+|---|---|
+| `token_env` | il **nome** della variabile d'ambiente con il token, non il token |
+| `welcome` | benvenuto su Telegram; se manca, vale quello generale |
+| `notice` | aggiunto sotto il benvenuto: dice che risponde un programma |
+| `privacy_label` | testo prima del link `privacy_url` della sezione `server` |
+| `unsupported_reply` | risposta a foto, vocali, adesivi |
+| `too_long_reply` | risposta a un messaggio oltre `max_message_chars` |
+| `slow_down_reply` | risposta a chi supera `messages_per_minute` (al massimo una volta al minuto) |
+| `start_label`, `menu_label`, `privacy_command_label` | descrizioni dei comandi nel menu |
+
+Per spegnere Telegram togli la sezione, oppure non impostare la variabile: il
+bot del sito parte lo stesso e il Terminale scrive `Telegram (...): spento`.
+
+**Più clienti insieme.** Ogni cliente ha il suo bot e il suo token. Se avvii più
+file con un solo `deptbot serve`, usa un `token_env` diverso per ognuno, per
+esempio `TELEGRAM_BOT_TOKEN_SITI_VELOCI`.
+
+### Protezione dagli abusi
+
+Valgono i limiti della sezione 9, con gli stessi numeri. Qui un visitatore è
+una chat Telegram, non un indirizzo di rete. `messages_per_day`, il tetto alla
+spesa, e `max_open_sessions` sono **in comune** tra sito e Telegram. Chi arriva
+a `messages_per_session` può ripartire con `/start`, ma restano i limiti del
+giorno. Con `reply_delay_seconds` il bot mostra "sta scrivendo..." e aspetta.
+
+### Privacy
+
+- I messaggi passano dai **server di Telegram**, che non garantisce che restino
+  in UE, e rimangono nella chat di chi scrive. deptbot non li salva, ma non può
+  cancellarli da Telegram. Se un cliente ha il vincolo "tutto in UE", va deciso
+  con lui e con chi fa la revisione GDPR **prima** di accendere Telegram,
+  soprattutto se il bot raccoglie contatti.
+- Telegram chiede che ogni bot abbia un'informativa sulla privacy. Compila
+  `privacy_url` e indica lo stesso indirizzo a BotFather. Senza una tua, vale
+  [quella standard di Telegram](https://telegram.org/privacy-tpa).
+- Il nome Telegram e il numero di chi scrive non vengono usati, né inviati
+  all'aggancio, né scritti nei registri.
+
+### Se qualcosa non va
+
+- **`spento, manca la variabile ...`**: il token non è impostato in *questo*
+  Terminale. Ripeti il punto 4.
+- **`non contiene un token di Telegram valido`**: copia incompleta. Il token ha
+  numeri, i due punti e una sequenza lunga, senza spazi.
+- **`token rifiutato`**: il token è stato revocato o è di un bot cancellato.
+  Chiedine uno nuovo a BotFather.
+- **`già in uso da un altro programma`**: lo stesso bot è acceso altrove (un
+  altro Terminale, il server) o è collegato a un altro servizio. Può
+  rispondere un solo programma per volta. Per le prove conviene creare un
+  secondo bot.
+- **`poll failed ... network error`**: la rete blocca Telegram o manca Internet.
+  Il bot riprova da solo.
+- **Il bot non risponde ma il sito sì**: controlla che il Terminale mostri la
+  riga con il link `t.me` e che sia proprio il bot a cui stai scrivendo.

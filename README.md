@@ -18,9 +18,9 @@ deptbot is built around a simple idea: one reusable core, one YAML file per clie
 ## Architecture
 
 ```
-Widget (embed JS)
-   |
-FastAPI gateway
+Widget (embed JS)     Telegram (t.me/your_bot)
+   |                     |
+Gateway: sessions and limits shared by the channels
    |
 Orchestrator ---- triage: classify + extract core data ---> hands off
    |                                                   (sticky session)
@@ -145,6 +145,7 @@ widget.
 - [x] FastAPI gateway with server-sent events (in-memory sessions)
 - [x] Abuse limits per tenant (rate, reply delay, daily cap, open sessions)
 - [x] Web widget (one script tag, see `deptbot serve --demo`)
+- [x] Telegram channel (`telegram:` section, same bot and limits as the widget)
 - [ ] AuthGateway port + GDPR session policy
 - [ ] Vector store plug-ins (Qdrant, pgvector)
 - [ ] Redis/Postgres session store
