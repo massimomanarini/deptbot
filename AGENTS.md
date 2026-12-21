@@ -25,6 +25,12 @@ Guidance for AI coding agents (Claude Code, Cursor, etc.) working on deptbot.
     the key in an environment variable. Failures raise `LLMError`; the
     orchestrator answers with the tenant's `error_reply` and leaves the
     session unchanged.
+  - `gateway.py` — what the channels share: sessions in memory, the counters
+    behind the tenant's `server:` limits, one turn. New channels go through
+    `Gateway.turn`, never straight to the orchestrator.
+  - `telegram.py` — Telegram channel (ADR 0010), started by `deptbot serve`
+    for tenants with a `telegram:` section and the token in the environment.
+    The token, message texts and chat ids never reach a log or an error.
   - `server.py` — HTTP gateway (extra `deptbot[server]`, FastAPI): sessions
     in memory with idle expiry and bounded history, SSE replies, per-tenant
     `server:` limits (origins, message length, rate, reply delay, messages
