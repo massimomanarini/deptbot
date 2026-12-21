@@ -39,6 +39,7 @@ pytest                          # conversation dialogues + unit tests
 python examples/run_demo.py     # interactive demo
 pip install -e ".[server]"      # HTTP gateway
 deptbot serve configs/siti-veloci.yaml --port 8000 --demo   # test page at /demo/siti-veloci
+deptbot serve configs/massimo-manarini.yaml --demo          # FAQ-only example with real public data
 ```
 
 Example conversation with the built-in mock LLM:

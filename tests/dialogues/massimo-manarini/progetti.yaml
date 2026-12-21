@@ -1,0 +1,14 @@
+config: configs/massimo-manarini.yaml
+title: The project list, then a single project
+turns:
+  - user: "quali progetti ha realizzato?"
+    expect:
+      department: software_ai
+      reply_contains: ["opinionipro.it", "Taskoria", "ResolveX", "SecurityAI", "syncmatrix"]
+  - user: "avete un software per amministratori di condominio?"
+    expect:
+      department: software_ai
+      reply_contains: ["ResolveX è un portale per la gestione condominiale"]
+  - user: "cos'è syncmatrix?"
+    expect:
+      reply_contains: ["Eisenhower", "beta"]

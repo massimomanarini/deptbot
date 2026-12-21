@@ -11,6 +11,12 @@ Non serve scrivere codice. L'esempio completo da copiare è
 [`configs/siti-veloci.yaml`](../../configs/siti-veloci.yaml): un'agenzia
 (inventata) che vende siti Bronze, Silver e Gold.
 
+C'è anche un secondo esempio, con dati veri:
+[`configs/massimo-manarini.yaml`](../../configs/massimo-manarini.yaml), il
+chatbot del sito di un professionista. Fa solo domande e risposte (niente
+raccolta dati) e le divide in tre reparti: chi è, software e AI,
+assicurazioni. Vedi la fine della sezione 4.
+
 ## 1. Cosa ti serve
 
 - **Python 3.10 o più recente.** Su Mac e Linux di solito c'è già. Su
@@ -139,6 +145,26 @@ departments:
   parole chiave.
 - Se nessuna risposta va bene, il bot prova un altro reparto. Se nessuno
   risponde, usa `out_of_scope_reply`.
+
+### Un bot di sole FAQ, con più reparti
+
+L'esempio [`configs/massimo-manarini.yaml`](../../configs/massimo-manarini.yaml)
+è un bot che risponde e basta: non ha la sezione `outputs` né un reparto
+`form`. Le FAQ sono divise in tre reparti `faq` (`chi_sono`, `software_ai`,
+`assicurazioni`), ognuno con la sua `description` e i suoi `examples`: il bot
+sceglie prima il reparto, poi la risposta. Con molte domande, dividerle per
+argomento aiuta il bot a non confondersi. Per provarlo:
+
+```bash
+deptbot serve configs/massimo-manarini.yaml --demo
+```
+
+e apri `http://127.0.0.1:8000/demo/massimo-manarini`.
+
+Le risposte di questo esempio riassumono i testi pubblici del sito
+massimomanarini.com, senza aggiungere nulla. Per le domande a cui il sito non
+risponde, il bot rimanda alla pagina dei contatti invece di inventare. Se il
+sito cambia, va aggiornato anche il file.
 
 ## 5. Sezione raccolta dati: il contatto
 

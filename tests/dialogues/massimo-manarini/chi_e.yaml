@@ -1,0 +1,16 @@
+config: configs/massimo-manarini.yaml
+title: Who he is, where he works and how to reach him; contacts point to the site, no phone number
+turns:
+  - user: "chi è Massimo Manarini?"
+    expect:
+      department: chi_sono
+      reply_contains: ["consulente informatico di Verona", "RUI"]
+  - user: "dove lavora?"
+    expect:
+      department: chi_sono
+      reply_contains: ["Verona e Vicenza", "da remoto"]
+  - user: "come lo contatto?"
+    expect:
+      department: chi_sono
+      reply_contains: ["https://massimomanarini.com/#contatti"]
+      reply_not_contains: ["393"]

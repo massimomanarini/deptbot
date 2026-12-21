@@ -1,0 +1,268 @@
+# Second example tenant: a professional's personal site, FAQ only.
+# DATI REALI E PUBBLICI: le risposte riassumono i testi di
+# https://massimomanarini.com (home, progetti, informazioni assicurative),
+# letti il 21 dicembre 2026, con il consenso dell'interessato. Nessun fatto
+# aggiunto. Telefono, indirizzo e partita IVA non sono qui: per i contatti
+# il bot rimanda alla sezione contatti del sito.
+# Quando il sito cambia, aggiorna anche questo file.
+version: 1
+tenant: massimo-manarini
+welcome: >-
+  Ciao! Sono l'assistente del sito di Massimo Manarini. Posso dirti chi è,
+  cosa fa nel software e nell'intelligenza artificiale, quali sono i suoi
+  progetti e come lavora come intermediario assicurativo.
+low_confidence_reply: >-
+  Non sono sicuro di aver capito. Posso parlarti di Massimo Manarini, dei suoi
+  servizi di software e intelligenza artificiale, dei suoi progetti e
+  dell'attività assicurativa. Per tutto il resto trovi i suoi recapiti nella
+  sezione contatti del sito: https://massimomanarini.com/#contatti
+out_of_scope_reply: >-
+  Su questo non ho informazioni. Puoi chiederlo direttamente a Massimo
+  Manarini: i recapiti sono nella sezione contatti del sito,
+  https://massimomanarini.com/#contatti
+exit_phrases: ["menu", "torna al menu", "annulla", "esci"]
+exit_reply: "Va bene. Dimmi pure se hai altre domande."
+
+# --- Il modello linguistico (LLM) -------------------------------------------
+# Come nel primo esempio: Mistral (UE), chiave in MISTRAL_API_KEY, mai qui.
+# Il modello sceglie solo QUALE risposta dare; il testo resta quello scritto
+# sotto, parola per parola. I test usano un modello finto.
+components:
+  llm: openai_compatible
+llm_options:
+  base_url: "https://api.mistral.ai/v1"
+  model: "mistral-small-latest"
+  api_key_env: MISTRAL_API_KEY
+
+server:
+  title: "Massimo Manarini"
+  privacy_url: ""           # il bot non raccoglie dati personali
+  allowed_origins: []        # in produzione: ["https://massimomanarini.com"]
+  session_idle_minutes: 30
+
+departments:
+  # --- Chi è, iscrizioni, partner, contatti --------------------------------
+  - id: chi_sono
+    handler: faq
+    description: "Chi è Massimo Manarini: studi, esperienza, dove lavora, associazioni (AIPIA, BNI), partner, formazione e contatti"
+    examples:
+      - "chi è Massimo Manarini?"
+      - "di cosa si occupa?"
+      - "dove lavora? solo a Verona?"
+      - "che studi ha fatto?"
+      - "fa parte di AIPIA?"
+      - "con quali aziende collabora?"
+      - "fa corsi di formazione?"
+      - "come lo contatto?"
+    options:
+      match: llm
+      faq:
+        - question: "Chi è Massimo Manarini e di cosa si occupa? (presentazione, lavoro, servizi)"
+          answer: >-
+            Massimo Manarini è un consulente informatico di Verona: sviluppa
+            software su misura in Python e progetti di intelligenza artificiale
+            per aziende e professionisti, con regole chiare di sicurezza e di
+            governance dei dati. È anche intermediario assicurativo iscritto al
+            RUI, Sezione E, e collabora con Magellano Insurance Broker S.r.l.
+            Offre tre servizi: software e consulenza informatica e AI,
+            formazione sull'intelligenza artificiale e intermediazione
+            assicurativa.
+
+        - question: "Dove lavora? (zona, città, Verona, Vicenza, da remoto, in presenza)"
+          answer: >-
+            Lavora in presenza tra Verona e Vicenza. Per la consulenza IT e AI
+            lavora anche da remoto in tutta Italia.
+
+        - question: "Che studi ha fatto e da quanto lavora? (laurea, università, esperienza, anni)"
+          answer: >-
+            È laureato in Ingegneria Informatica all'Università di Bologna e
+            lavora come consulente informatico dal 2005. Dal 2014 è iscritto al
+            RUI come intermediario assicurativo e dal 2022 collabora con
+            Magellano Insurance Broker S.r.l.
+
+        - question: "Fa parte di AIPIA o di un'associazione di professionisti dell'intelligenza artificiale? (socio, tessera, iscrizione)"
+          answer: >-
+            Sì: dal 28 novembre 2026 è socio di AIPIA, l'Associazione Italiana
+            Professionisti dell'Intelligenza Artificiale. L'iscrizione si può
+            verificare sulla pagina di verifica dei soci di AIPIA, e la tessera
+            in PDF è pubblicata sul suo sito.
+
+        - question: "Fa parte di BNI? (networking, capitolo BNI Arena)"
+          answer: >-
+            Sì, è membro del capitolo BNI Arena di Verona.
+
+        - question: "Fa formazione o corsi sull'AI? (docente, webinar, corso, intervista, radio)"
+          answer: >-
+            Sì, fa formazione sull'uso dell'intelligenza artificiale nel lavoro
+            di tutti i giorni. Il 5 marzo 2026 è stato docente del corso in
+            webinar «Intelligenza Artificiale per la produttività quotidiana» di
+            Confimi Apindustria Verona. Nel dicembre 2024 è stato intervistato
+            da Radio RCS sui vantaggi dell'intelligenza artificiale.
+
+        - question: "Con quali aziende collabora? (partner, 045web, Novamind, Trend Outsider, M3BS)"
+          answer: >-
+            Collabora con 045web srl, agenzia web di Verona (software
+            strategico, applicazioni, integrazioni e automazioni su misura),
+            Novamind (trasformazione digitale, consulenza IT, cloud), Trend
+            Outsider (AI per marketing e comunicazione) e M3BS Holding (app e
+            web app su misura, integrazione tra sistemi, AI e cybersecurity per
+            le PMI).
+
+        - question: "Come si contatta? (contatto, contattarlo, telefono, email, WhatsApp, LinkedIn, appuntamento)"
+          answer: >-
+            Puoi contattarlo al telefono, su WhatsApp, via email o su LinkedIn
+            (linkedin.com/in/massimomanarini). Trovi tutti i recapiti nella
+            sezione contatti del sito: https://massimomanarini.com/#contatti
+
+  # --- Software, intelligenza artificiale, progetti -------------------------
+  - id: software_ai
+    handler: faq
+    description: "Software su misura in Python, intelligenza artificiale per le aziende, sicurezza e governance dei dati, SecurityAI e i progetti (opinionipro, Taskoria, ResolveX, syncmatrix)"
+    examples:
+      - "sviluppate software su misura?"
+      - "vorrei introdurre l'intelligenza artificiale in azienda"
+      - "i miei dati vengono usati per addestrare i modelli?"
+      - "quali progetti ha realizzato?"
+      - "avete un software per amministratori di condominio?"
+      - "cos'è SecurityAI?"
+      - "dove stanno i server?"
+    options:
+      match: llm
+      faq:
+        - question: "Sviluppa software su misura in Python per le aziende? (programmi, gestionali, machine learning, reti neurali)"
+          answer: >-
+            Sì: sviluppa software su misura in Python per aziende e
+            professionisti, e soluzioni di intelligenza artificiale e machine
+            learning, comprese reti neurali per l'analisi predittiva dei dati
+            aziendali. Ogni progetto nasce da un problema concreto.
+
+        - question: "Può aiutare una PMI a introdurre l'intelligenza artificiale in modo sicuro? (AI in azienda, adozione, consulenza AI)"
+          answer: >-
+            Sì: aiuta le PMI a introdurre l'intelligenza artificiale con regole
+            chiare di sicurezza e di governance dei dati, con il framework
+            SecurityAI (analisi del rischio, policy, segregazione dei dati,
+            tracciabilità delle operazioni e monitoraggio continuo). Il
+            principio che lo guida è «strumenti, non oracoli: la responsabilità
+            delle decisioni resta umana».
+
+        - question: "I dati della mia azienda vengono usati per addestrare i modelli di AI? (privacy, riservatezza, zero data retention, addestramento)"
+          answer: >-
+            Dipende dal provider di intelligenza artificiale. Dove i contratti
+            con i provider lo prevedono, Massimo Manarini usa opzioni di zero
+            data retention e di esclusione dall'addestramento. Le condizioni su
+            conservazione e addestramento dipendono dal contratto con ciascun
+            provider.
+
+        - question: "Dove sono i server e quali modelli di AI usa? (infrastruttura, Aruba, Italia, Claude, GPT)"
+          answer: >-
+            La sua infrastruttura è un server dedicato su datacenter Aruba in
+            Italia, che controlla direttamente. Nel lavoro usa modelli di
+            intelligenza artificiale di frontiera come Claude e GPT. Per i
+            servizi di terze parti, dove vengono trattati i dati e con quali
+            garanzie dipende dal contratto con ciascun provider.
+
+        - question: "Cos'è SecurityAI? Cosa deve prevedere una policy aziendale sull'AI? (governance, regole, audit trail)"
+          answer: >-
+            SecurityAI è il suo framework di procedure, strategie e protocolli
+            per integrare l'intelligenza artificiale nei processi informatici
+            aziendali. Comprende analisi del rischio, regole d'uso (chi usa
+            quali strumenti, con quali dati e per quali scopi), segregazione
+            dei dati, tracciabilità delle operazioni (audit trail) e
+            monitoraggio continuo.
+
+        - question: "Quali progetti ha realizzato? (portfolio, lavori, prodotti)"
+          answer: >-
+            Sul sito presenta cinque progetti: opinionipro.it (feedback dei
+            clienti con analisi del sentiment), Taskoria (gestione progetti per
+            il settore chimico), ResolveX (gestione condominiale), SecurityAI
+            (governance dell'AI in azienda) e syncmatrix (gestione delle
+            scadenze, in beta). Chiedimi di uno di questi per i dettagli.
+
+        - question: "Cos'è opinionipro.it? (recensioni, feedback dei clienti, reputazione, sentiment)"
+          answer: >-
+            opinionipro.it raccoglie e gestisce il feedback dei clienti e aiuta
+            a curare la reputazione dell'azienda: l'intelligenza artificiale
+            analizza in tempo reale il tono dei commenti e aiuta a rispondere
+            in tempi brevi, anche in modo automatizzato.
+
+        - question: "Cos'è Taskoria? Esiste un software di gestione progetti per il settore chimico? (chimica, etichettatura)"
+          answer: >-
+            Taskoria è un portale di gestione progetti per le aziende del
+            settore chimico: riunisce organizzazione delle attività,
+            etichettatura intelligente e tracciamento operativo. È disponibile
+            per nuovi clienti e si può adattare alle loro esigenze.
+
+        - question: "Cos'è ResolveX? Esiste un software per amministratori di condominio? (guasti, fornitori, preventivi)"
+          answer: >-
+            ResolveX è un portale per la gestione condominiale: richieste,
+            segnalazioni di guasto ai fornitori, pratiche e preventivi in un
+            unico flusso, con un chatbot integrato e una ricerca nello storico
+            in linguaggio naturale. È disponibile per nuovi clienti e si può
+            adattare alle loro esigenze.
+
+        - question: "Cos'è syncmatrix? (scadenze, priorità, matrice di Eisenhower)"
+          answer: >-
+            syncmatrix gestisce le scadenze con l'intelligenza artificiale: ordina
+            le attività per importanza e urgenza con una matrice di Eisenhower
+            adattiva e impara dalle abitudini di chi lo usa. È in versione beta.
+
+  # --- Assicurazioni --------------------------------------------------------
+  - id: assicurazioni
+    handler: faq
+    description: "Assicurazioni e polizze: intermediario RUI con Magellano, clienti seguiti, rischio informatico (cyber), confronto polizze, reclami"
+    examples:
+      - "è un broker assicurativo?"
+      - "fa assicurazioni per famiglie?"
+      - "mi serve una polizza contro gli attacchi informatici"
+      - "potete confrontare le mie polizze?"
+      - "come faccio un reclamo?"
+      - "posso sottoscrivere una polizza online?"
+    options:
+      match: llm
+      faq:
+        - question: "Massimo Manarini è un broker assicurativo? (intermediario, RUI, Magellano, IVASS)"
+          answer: >-
+            No, non è un broker: è intermediario assicurativo iscritto al
+            Registro Unico degli Intermediari (RUI), Sezione E, n. E000503365,
+            dal 4 novembre 2014, e opera come collaboratore di Magellano
+            Insurance Broker S.r.l., broker iscritto al RUI, Sezione B.
+            L'attività è soggetta alla vigilanza dell'IVASS.
+
+        - question: "Quali clienti segue per le assicurazioni? (famiglie, aziende, PMI, condomini, dipendenti)"
+          answer: >-
+            Segue tra Verona e Vicenza le assicurazioni di famiglie con figli,
+            titolari di PMI, condomini e dipendenti di aziende, anche aziende
+            che devono proteggersi dagli attacchi informatici. Con Magellano
+            valuta anche chi non trova la copertura giusta per un rischio
+            specifico. Il servizio è personalizzato e continuativo.
+
+        - question: "Una PMI può assicurarsi contro gli attacchi informatici? (cyber risk, polizza cyber, hacker)"
+          answer: >-
+            Sì: una PMI di Verona o Vicenza può rivolgersi a lui per valutare
+            una polizza contro il rischio informatico. Essendo anche
+            consulente informatico, conosce il lato tecnico di questi rischi.
+            Coperture, esclusioni e massimali dipendono dalla polizza scelta.
+
+        - question: "Può controllare e confrontare le polizze della mia famiglia? (confronto, revisione, risparmiare, cambiare assicurazione)"
+          answer: >-
+            Sì: rivede con le famiglie le polizze in essere e le confronta con
+            le proposte delle compagnie con cui collabora Magellano, guardando
+            coperture, esclusioni, franchigie e prezzo. È utile anche a chi è
+            insoddisfatto del proprio assicuratore o dei costi.
+
+        - question: "Come si sottoscrive una polizza? Si può fare online? (contratto, documenti, MUP, compenso)"
+          answer: >-
+            Il sito non permette di sottoscrivere polizze online. Prima della
+            sottoscrizione il cliente riceve il Modulo unico precontrattuale
+            (MUP) di Magellano, dove sono indicate anche le informazioni sul
+            compenso dell'intermediario.
+
+        - question: "Come si presenta un reclamo? (reclami, lamentela, IVASS, Arbitro Assicurativo)"
+          answer: >-
+            I reclami vanno indirizzati a Magellano Insurance Broker S.r.l.,
+            che risponde entro 45 giorni. Se la risposta manca o non soddisfa,
+            ci si può rivolgere all'IVASS o all'Arbitro Assicurativo. Un
+            reclamo sul comportamento della compagnia, per esempio sulla
+            gestione di un sinistro, va invece all'ufficio reclami della
+            compagnia. Tutti i dettagli sono nella pagina
+            https://massimomanarini.com/informazioni-assicurative.html

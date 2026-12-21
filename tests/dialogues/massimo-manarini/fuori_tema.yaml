@@ -1,0 +1,7 @@
+config: configs/massimo-manarini.yaml
+title: A question the site does not answer gets the fallback, not an invented answer
+turns:
+  - user: "qual è il tuo piatto preferito?"
+    expect:
+      department: null
+      reply_contains: ["sezione contatti"]

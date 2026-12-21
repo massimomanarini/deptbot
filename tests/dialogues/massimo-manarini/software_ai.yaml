@@ -1,0 +1,15 @@
+config: configs/massimo-manarini.yaml
+title: Software and AI questions go to software_ai, including the data-training question
+turns:
+  - user: "sviluppate software su misura in Python?"
+    expect:
+      department: software_ai
+      reply_contains: ["Python", "reti neurali"]
+  - user: "i dati della mia azienda vengono usati per addestrare i modelli?"
+    expect:
+      department: software_ai
+      reply_contains: ["Dipende dal provider", "zero data retention"]
+  - user: "cos'è SecurityAI?"
+    expect:
+      department: software_ai
+      reply_contains: ["audit trail"]
