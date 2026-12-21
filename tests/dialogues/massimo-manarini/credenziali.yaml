@@ -1,0 +1,16 @@
+config: configs/massimo-manarini.yaml
+title: Studies, AIPIA membership, training and partners
+turns:
+  - user: "che studi ha fatto?"
+    expect:
+      department: chi_sono
+      reply_contains: ["Ingegneria Informatica", "Bologna", "2005"]
+  - user: "fa parte di AIPIA?"
+    expect:
+      reply_contains: ["28 novembre 2026"]
+  - user: "fa corsi di formazione sull'AI?"
+    expect:
+      reply_contains: ["Confimi Apindustria Verona"]
+  - user: "con quali aziende collabora?"
+    expect:
+      reply_contains: ["045web", "Novamind", "Trend Outsider", "M3BS"]

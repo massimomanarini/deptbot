@@ -1,0 +1,19 @@
+config: configs/massimo-manarini.yaml
+title: Insurance questions; he is not a broker, works with Magellano
+turns:
+  - user: "è un broker assicurativo?"
+    expect:
+      department: assicurazioni
+      reply_contains: ["non è un broker", "Sezione E", "Magellano"]
+  - user: "mi serve una polizza contro gli attacchi informatici per la mia azienda"
+    expect:
+      department: assicurazioni
+      reply_contains: ["rischio informatico"]
+  - user: "potete confrontare le polizze della mia famiglia?"
+    expect:
+      department: assicurazioni
+      reply_contains: ["confronta"]
+  - user: "come faccio un reclamo?"
+    expect:
+      department: assicurazioni
+      reply_contains: ["45 giorni", "informazioni-assicurative.html"]
