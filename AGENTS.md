@@ -18,7 +18,10 @@ Guidance for AI coding agents (Claude Code, Cursor, etc.) working on deptbot.
     `outputs.build_output(config, name)`; secrets as `${ENV_VAR}`, never in
     the YAML (ADR 0009).
   - `llm/` — real LLM adapters: `openai_compatible` (any chat-completions
-    API; defaults point at Mistral). Settings in the tenant's `llm_options`,
+    API; defaults point at Mistral) and `claude` (extra `deptbot[claude]`,
+    the official SDK; not EU-only, so never a tenant's default without the
+    owner's decision). `deptbot check CONFIG [--llm claude]` makes one real
+    call. Settings in the tenant's `llm_options`,
     the key in an environment variable. Failures raise `LLMError`; the
     orchestrator answers with the tenant's `error_reply` and leaves the
     session unchanged.
@@ -45,7 +48,8 @@ Guidance for AI coding agents (Claude Code, Cursor, etc.) working on deptbot.
 2. Do not add a new port unless two realistic implementations exist.
 3. The core's runtime dependencies are PyYAML and Pydantic v2 only. Do not
    add others; extras go in `[project.optional-dependencies]` in
-   pyproject.toml (`server`: FastAPI and uvicorn, used only by `server.py`).
+   pyproject.toml (`server`: FastAPI and uvicorn, used only by `server.py`;
+   `claude`: the Anthropic SDK, used only by `llm/claude.py`).
 4. Handlers are constructed as `cls(dept, config)` where `dept` is a
    DepartmentConfig and `config` a TenantConfig. Handler settings live under
    the department's `options:` key; a handler declares them in a nested
