@@ -55,6 +55,7 @@ Conseguenze pratiche:
 | mandare i dati a Zapier, Make, un CRM con webhook, una pagina PHP | output `webhook` | no |
 | ricevere i dati per email | webhook verso un servizio che invia email, oppure un output plugin | [ricetta](estendere.md#output-email) |
 | consultare un gestionale (disponibilità, listino) | un handler plugin | [ricetta](estendere.md#handler-consultazione) |
+| rispondere anche su Telegram | la sezione `telegram` | no |
 | rispondere da manuali e documenti lunghi | `rag` | serve un archivio plugin: [ricetta](estendere.md#archivio-documenti) |
 
 Scegli sempre la soluzione più in alto che basta. `faq` risponde **parola per
@@ -84,7 +85,8 @@ online; per una prova usa un segnaposto evidente e dillo nella consegna.
 9. **Siti (blocca)**: domini su cui comparirà il widget, con e senza `www`.
 10. **Modello**: di base Mistral, perché i dati devono restare in UE. Un altro
     fornitore lo decide il proprietario del progetto.
-11. **Traffico previsto e spesa massima**: per i limiti della sezione `server`.
+11. **Telegram**: serve? I messaggi escono dai soli server UE: decide il cliente.
+12. **Traffico previsto e spesa massima**: per i limiti della sezione `server`.
 
 **Non inventare mai** prezzi, tempi, garanzie, contatti o testi legali. Se un
 dato manca, scrivi una risposta che rimanda al contatto alternativo.
@@ -161,7 +163,9 @@ Non prometterlo e non simularlo nel YAML:
 - salvataggio delle conversazioni, statistiche, pannello di controllo;
 - passaggio a un operatore umano in chat (si può raccogliere il contatto);
 - caricamento automatico di documenti o lettura di un sito;
-- allegati, immagini, pulsanti, link cliccabili e testo formattato nel widget;
+- allegati, immagini, pulsanti e testo formattato; link cliccabili nel widget
+  (su Telegram lo sono);
+- altri canali, come WhatsApp o Messenger;
 - testi del widget in altre lingue o modificabili dal YAML;
 - conferma del contatto con codice via email o SMS;
 - più processi o server per lo stesso bot: sessioni e conteggi sono in

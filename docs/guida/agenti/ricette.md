@@ -247,7 +247,7 @@ Smista dal servizio che riceve, o scrivi un output plugin.
 ## Bot in un'altra lingua
 
 Scrivi nella lingua scelta tutte le frasi generali, le FAQ e i testi del form,
-**compresi** `confirm_again`, `invalid` di ogni campo, `yes_words`, `no_words`
+**compresi** tutti quelli della sezione `telegram`, se c'è, `confirm_again`, `invalid` di ogni campo, `yes_words`, `no_words`
 e `skip_words`. Restano in italiano i pulsanti e gli avvisi del widget. Per due
 lingue fai due file con `tenant` diversi e metti il `data-tenant` giusto in ogni
 versione del sito.

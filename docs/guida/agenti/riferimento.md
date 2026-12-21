@@ -39,6 +39,7 @@ Regole generali:
 | `outputs` | `{}` | destinazioni dei dati, per nome |
 | `departments` | `[]` | i reparti |
 | `server` | vedi sotto | widget, siti autorizzati, limiti |
+| `telegram` | `null` | lo stesso bot anche su Telegram; senza, spento |
 
 `components.llm` può essere `openai_compatible`, `claude` o `default` (il
 modello finto, usato anche quando `llm` non è indicato). `components.vector_store` può
@@ -275,3 +276,32 @@ tentativo. Il triage riceve tutta la conversazione conservata
   gli abusi valgono i limiti.
 - Un visitatore è un indirizzo IP. Dietro un proxy serve `--trusted-proxies`.
 - `messages_per_minute` sotto 8 può bloccare chi compila un form.
+
+## Telegram: `telegram`
+
+Creazione del bot, link e privacy sono nella
+[guida pratica, sezione 12](../README.md#12-il-chatbot-su-telegram).
+
+<!-- model: telegram -->
+| Chiave | Predefinito | Significato |
+|---|---|---|
+| `token_env` | `TELEGRAM_BOT_TOKEN` | **nome** della variabile con il token, mai il token |
+| `welcome` | `""` | risposta a `/start`; se manca, il `welcome` generale |
+| `notice` | `"Stai parlando con un assistente automatico."` | aggiunto al benvenuto |
+| `privacy_label` | `"Informativa sulla privacy:"` | testo prima di `server.privacy_url` |
+| `unsupported_reply` | `"Per ora so leggere solo messaggi di testo."` | foto, vocali, adesivi |
+| `too_long_reply` | `"Il messaggio è troppo lungo: puoi scriverlo più breve?"` | oltre `max_message_chars` |
+| `slow_down_reply` | `"Stai scrivendo troppo in fretta: aspetta un momento e riprova."` | oltre `messages_per_minute` |
+| `start_label` | `"Ricomincia da capo"` | descrizione di `/start` nel menu |
+| `menu_label` | `"Torna al menu principale"` | descrizione di `/menu` |
+| `privacy_command_label` | `"Informativa sulla privacy"` | descrizione di `/privacy` |
+
+- Si accende con `deptbot serve` solo se la variabile contiene il token. Se
+  manca, il sito parte lo stesso e il Terminale scrive `spento`.
+- Un bot Telegram per tenant e **un solo programma acceso** per bot: per le
+  prove creane un secondo.
+- Reparti, form, uscite e limiti sono gli stessi del sito. Tetto giornaliero e
+  conversazioni aperte sono in comune tra i due canali.
+- I messaggi passano dai server di Telegram, senza garanzia di restare in UE:
+  **non accenderlo per un cliente senza una decisione esplicita** del
+  proprietario del progetto.

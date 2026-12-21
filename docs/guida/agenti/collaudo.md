@@ -138,7 +138,7 @@ traffico. Le modifiche al YAML si vedono solo dopo il riavvio.
 
 | Riga | Significato |
 |---|---|
-| `turn tenant=… department=… ms=…` | un messaggio gestito; niente testo |
+| `turn tenant=… channel=… department=… ms=…` | un messaggio gestito, dal sito o da Telegram; niente testo |
 | `claude answered: … tokens_in=… tokens_out=…` | risposta di Claude e consumo |
 | `llm error: … error=…` | il modello non ha risposto; visto come `error_reply` |
 | `the model failed, using keywords` | FAQ scelta senza modello |
@@ -168,3 +168,4 @@ rispedito. Conviene tenere d'occhio quella riga.
 | "Il servizio non è raggiungibile" | server spento, origine non autorizzata, `http` su sito `https` |
 | tutti bloccati per troppi messaggi | manca `--trusted-proxies` |
 | `cannot import` un plugin | manca `PYTHONPATH` |
+| Telegram muto, sito a posto | token mancante o rifiutato, o bot già acceso altrove: [sezione 12](../README.md#se-qualcosa-non-va) |
