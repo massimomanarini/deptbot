@@ -168,6 +168,13 @@ them.
 Tests: `tests/test_review.py`; the pilot's and the form's dialogues run with
 review on and leave no contact data on disk.
 
+### P.13 Composed FAQ replies
+
+Asked by the project owner on 2026-12-22. ADR 0012: `reply: composed` and
+`instructions` on the `faq` handler; both example tenants and the guide's
+recipes use it. `fixed` stays the default.
+Tests: `tests/test_faq_replies.py`, whole turns with a scripted model.
+
 ### P.8 Deployment — needs decision (Q2)
 
 Container image, configs and plug-ins mounted or baked in, secrets from the
@@ -470,7 +477,7 @@ store and provider adapters.
 
 ## Critical path
 
-M0 (pilot): `P.1 → P.2 → P.3 → P.4 → P.5 → P.6 → P.7 → P.9 → P.10 → P.11 → P.12 → P.8`
+M0 (pilot): `P.1 → P.2 → P.3 → P.4 → P.5 → P.6 → P.7 → P.9 → P.10 → P.11 → P.12 → P.13 → P.8`
 
 M1: `1.1 → 1.2, 1.3 → 1.4 → 2.1 → 2.4 → 2.5 → 3.1 → 3.2 → 3.4 → 6.1 → 6.2 → 6.3 → 5.2 → 7.1 → 7.2`
 

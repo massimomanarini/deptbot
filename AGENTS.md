@@ -15,7 +15,9 @@ than the framework? Follow `docs/guida/agenti/README.md`.
   - `handlers/` — built-in department handlers (faq, rag, custom, form).
     `form` collects fields, asks consent and confirmation, and sends the
     record to an output; the model may only propose field values, the code
-    validates them (ADR 0009).
+    validates them (ADR 0009). `faq` sends its entries as written, or with
+    `reply: composed` a reply the model writes from them; code refuses figures
+    and addresses the entries do not contain (ADR 0012).
   - `outputs/` — built-in output connectors (webhook): where collected data
     is sent. Declared in the tenant's `outputs:` section, built with
     `outputs.build_output(config, name)`; secrets as `${ENV_VAR}`, never in

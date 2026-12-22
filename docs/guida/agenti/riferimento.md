@@ -71,14 +71,30 @@ di uscita è un errore.
 |---|---|---|
 | `faq` | `[]` | elenco di voci `{question, answer}` oppure `["domanda", "risposta"]` |
 | `match` | `keyword` | `llm`: sceglie il modello; `keyword`: parole in comune |
+| `reply` | `fixed` | `fixed`: `answer` parola per parola; `composed`: il modello formula la risposta dalle voci. Vuole `match: llm` |
+| `instructions` | `""` | solo con `composed`: chi parla, tono, cosa evitare |
 
-- La risposta è sempre `answer`, alla lettera. Il modello legge solo le
-  `question`, **non** le `answer`: ciò che serve a scegliere deve stare nella
-  domanda.
+- **`reply: fixed`**, per manuali e testi che non vanno cambiati: la risposta è
+  `answer`, alla lettera. Il modello legge solo le `question`, **non** le
+  `answer`: ciò che serve a scegliere deve stare nella domanda.
+- **`reply: composed`**, per aziende e professionisti: il modello legge tutte le
+  voci del reparto e la conversazione, e scrive una risposta sul caso del
+  visitatore. Può unire più voci. Le chiamate restano 2, con più token.
+- Con `composed` il codice controlla ogni risposta: cifre, prezzi, percentuali,
+  link ed email devono trovarsi nelle `answer` delle voci usate. Altrimenti il
+  visitatore riceve quelle voci come sono scritte e il log scrive `composed reply
+  not sent`.
+- **Il controllo non vede il resto**: una promessa senza cifre ("è gratis", "te
+  lo facciamo subito"), un numero scritto in lettere o una cifra vera riferita
+  alla cosa sbagliata possono passare. Dove serve la lettera esatta (condizioni,
+  testi legali) metti le voci in un reparto a parte con `reply: fixed`.
+- `instructions` dà lo stile, non i fatti: prezzi e servizi vanno nelle voci. Una
+  cifra scritta solo qui fa scartare la risposta.
 - Usa `match: llm` per un bot vero. `keyword` cerca le parole della domanda
   dentro il messaggio, anche come pezzi di altre parole: basta un "un" in
   comune per dare una risposta sbagliata.
-- Con `match: llm`, se il modello si guasta decide `keyword` e il log scrive
+- Con `match: llm`, se il modello si guasta decide `keyword`, la risposta è
+  `answer` alla lettera e il log scrive
   `the model failed, using keywords`.
 - Nessuna voce adatta: transfer verso un altro reparto.
 

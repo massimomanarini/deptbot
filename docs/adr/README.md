@@ -18,6 +18,7 @@ considered, the decision, and what follows from it.
 | [0009](0009-data-collection-and-outputs.md) | Data collection (`form`) department and output connectors (`webhook`) | Accepted |
 | [0010](0010-telegram-channel.md) | Telegram as a second channel | Accepted |
 | [0011](0011-review-mode.md) | Review mode: conversations kept to improve a bot | Accepted |
+| [0012](0012-composed-faq-replies.md) | FAQ replies written by the model from the entries | Accepted |
 
 The implementation order is in [../ROADMAP.md](../ROADMAP.md). Decisions that
 depend on business preferences are in

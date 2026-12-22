@@ -19,10 +19,16 @@ Il triage sceglie leggendo `description` ed `examples`. Perché scelga bene:
 
 ## Scrivere le FAQ
 
+- Scegli `reply`: `composed` per il sito di un'azienda o di un professionista,
+  `fixed` per un manuale o testi da non cambiare.
+- Con `composed` le `answer` sono i **fatti** da cui il modello parte: scrivili
+  completi e precisi, compreso ciò che **non** è incluso e per chi è adatta ogni
+  offerta. Quello che manca, il bot non lo può dire. In `instructions` metti chi
+  parla, tu o lei, e cosa evitare.
 - Una voce per **ogni domanda vera**, non una per pagina del sito.
 - Nella `question` metti la domanda e, tra parentesi, i sinonimi: il modello
-  sceglie leggendo solo quella.
-- L'`answer` deve **reggersi da sola**, perché il visitatore legge solo lei: di'
+  sceglie leggendo solo quella (con `composed` legge anche le risposte).
+- L'`answer` deve **reggersi da sola**, perché con `fixed` il visitatore legge solo lei: di'
   "Il pacchetto Silver costa 399 €", non "Sì, 399 €".
 - Due o tre frasi. Testo semplice: il widget rispetta gli a capo, ma mostra
   grassetti, elenchi Markdown e link come testo.
@@ -65,6 +71,8 @@ departments:
       - "prezzi?"
     options:
       match: llm
+      reply: composed
+      instructions: "Parli a nome della palestra, dando del tu, con tono cordiale."
       faq:
         - question: "Quali sono gli orari? (apertura, chiusura, domenica, festivi)"
           answer: "Siamo aperti dal lunedì al venerdì dalle 7 alle 22 e il sabato dalle 9 alle 18. La domenica siamo chiusi."
@@ -80,6 +88,8 @@ departments:
       - "come prenoto una lezione"
     options:
       match: llm
+      reply: composed
+      instructions: "Parli a nome della palestra, dando del tu, con tono cordiale."
       faq:
         - question: "Quali corsi ci sono? (yoga, pilates, spinning, lezioni)"
           answer: "Abbiamo yoga, pilates e spinning, tutti adatti anche a chi comincia."
@@ -136,6 +146,8 @@ departments:
     examples: ["dove siete?", "che servizi offrite", "orari dello studio"]
     options:
       match: llm
+      reply: composed
+      instructions: "Parli a nome dello studio, dando del lei, con tono professionale. Non dare consulenze."
       faq:
         - question: "Dove si trova lo studio? (indirizzo, sede, parcheggio)"
           answer: "Lo studio è in via Esempio 1, a Bologna. C'è un parcheggio pubblico di fronte."

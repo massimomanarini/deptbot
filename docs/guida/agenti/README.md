@@ -50,7 +50,8 @@ Conseguenze pratiche:
 
 | Il cliente vuole… | Usa | Codice? |
 |---|---|---|
-| risposte certe su prezzi, orari, servizi | `faq` con `match: llm` | no |
+| rispondere sui servizi di un'azienda o di un professionista, adattandosi a chi scrive | `faq` con `match: llm` e `reply: composed` | no |
+| riportare un manuale o testi da non cambiare | `faq` con `match: llm` (`reply: fixed`) | no |
 | raccogliere contatti, preventivi, prenotazioni **da confermare** | `form` + `outputs` | no |
 | mandare i dati a Zapier, Make, un CRM con webhook, una pagina PHP | output `webhook` | no |
 | ricevere i dati per email | webhook verso un servizio che invia email, oppure un output plugin | [ricetta](estendere.md#output-email) |
@@ -58,9 +59,12 @@ Conseguenze pratiche:
 | rispondere anche su Telegram | la sezione `telegram` | no |
 | rispondere da manuali e documenti lunghi | `rag` | serve un archivio plugin: [ricetta](estendere.md#archivio-documenti) |
 
-Scegli sempre la soluzione più in alto che basta. `faq` risponde **parola per
-parola** con il testo scritto da te; `rag` fa scrivere la risposta al modello,
-che può sbagliare: non usarlo per prezzi, condizioni o promesse.
+Scegli sempre la soluzione più in alto che basta. `faq` con
+`reply: fixed` risponde **parola per parola** con il testo scritto da te. Con
+`reply: composed` il modello riformula, e il codice blocca cifre e indirizzi che
+non sono nelle voci ([dettagli e limiti](riferimento.md#handler-faq)). `rag` fa
+scrivere la risposta al modello senza controlli: non usarlo per prezzi,
+condizioni o promesse.
 
 L'handler `custom` è un **esempio finto** (ordini inventati, scritti nel
 codice). Non usarlo per un cliente: copiane l'idea in un plugin.

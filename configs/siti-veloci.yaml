@@ -88,8 +88,16 @@ departments:
       - "che differenza c'è tra Bronze, Silver e Gold?"
       - "in quanto tempo è pronto?"
       - "l'hosting è compreso?"
+      - "ho un ristorante, quale pacchetto mi consigli?"
     options:
-      match: llm   # il modello sceglie la risposta giusta; il testo resta questo
+      match: llm        # il modello capisce la domanda e trova le voci giuste
+      reply: composed   # e formula la risposta sul caso del visitatore, solo con i
+                        # fatti scritti qui sotto. `fixed`: testo parola per parola
+      instructions: >-
+        Parli a nome di Siti Veloci, dando del tu, con tono cordiale e concreto.
+        Se il visitatore descrive la sua attività, indica il pacchetto più adatto
+        e perché. Se è interessato, digli che può scrivere "voglio essere
+        ricontattato".
       faq:
         - question: "Quanto costa un sito? (prezzo, prezzi, listino)"
           answer: "Abbiamo tre pacchetti: Bronze a 299 €, Silver a 399 € e Gold a 599 €. Il prezzo è una tantum; l'hosting è a parte."
