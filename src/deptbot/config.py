@@ -115,6 +115,18 @@ class TelegramConfig(BaseModel):
         return v
 
 
+class ReviewConfig(BaseModel):
+    """Conversations kept for a while, to improve the bot (`review:`, ADR 0011)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool = False
+    retention_days: int = Field(default=30, ge=1, le=90)  # then they are deleted
+    # added to the welcome while enabled: visitors must know
+    notice: str = Field(default="Per migliorare il servizio, questa conversazione viene "
+                                "conservata per un periodo limitato.", min_length=1)
+
+
 class TenantConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -140,6 +152,7 @@ class TenantConfig(BaseModel):
     departments: list[DepartmentConfig] = Field(default_factory=list)
     server: ServerConfig = Field(default_factory=ServerConfig)
     telegram: TelegramConfig | None = None  # None = not on Telegram
+    review: ReviewConfig = Field(default_factory=ReviewConfig)
 
     @model_validator(mode="after")
     def _check_departments(self) -> TenantConfig:

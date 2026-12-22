@@ -17,6 +17,7 @@ considered, the decision, and what follows from it.
 | [0008](0008-gateway-and-sessions.md) | Gateway, session store, tenant runtime | Accepted |
 | [0009](0009-data-collection-and-outputs.md) | Data collection (`form`) department and output connectors (`webhook`) | Accepted |
 | [0010](0010-telegram-channel.md) | Telegram as a second channel | Accepted |
+| [0011](0011-review-mode.md) | Review mode: conversations kept to improve a bot | Accepted |
 
 The implementation order is in [../ROADMAP.md](../ROADMAP.md). Decisions that
 depend on business preferences are in

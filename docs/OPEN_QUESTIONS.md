@@ -4,7 +4,7 @@ These depend on business preferences, clients or budget. The ADRs do not
 decide them. Each has a recommendation and says which roadmap step waits for
 the answer. Phases 1 and 2 need none of them.
 
-Still open: Q1 and Q2 (which vendor, within the EU), Q4, Q5, Q6.
+Still open: Q1 and Q2 (which vendor, within the EU), Q5, Q6.
 
 ## Answers so far (2026-12-20)
 
@@ -93,7 +93,10 @@ that returns that user's data given the user id?
 ## Q4 — Are conversation transcripts stored?
 
 Blocks: step 5.2 defaults.
-Recommendation: not by default. Opt-in per tenant, 30 days, redacted, because
+**Answered (2026-12-21):** yes, temporarily, in an optional mode, to check
+and improve the bot (ADR 0011). The 30 days and the text of the notice are
+defaults to confirm in the GDPR review.
+Original recommendation: not by default. Opt-in per tenant, 30 days, redacted, because
 transcripts are the best material for improving a tenant's bot but they are
 personal data the client becomes responsible for.
 

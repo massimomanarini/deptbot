@@ -1,8 +1,11 @@
-"""Command line: `deptbot validate`, `deptbot check` and `deptbot serve`.
+"""Command line: `deptbot validate`, `check`, `serve` and `review`.
 
 `check CONFIG` asks the real model one question and says whether it answered.
 `--llm` and `--model` (check, serve) try another provider without editing the
 file.
+
+`review CONFIG` opens the conversations kept by review mode (ADR 0011) as a page
+on this computer; `--delete` erases them.
 
 `validate` runs the same checks as the loader (ADR 0006): strict keys, registered
 handlers and components, handler options, unique ids, exit phrases for
@@ -33,6 +36,14 @@ def main(argv: list[str] | None = None) -> int:
                        help="addresses or networks of the reverse proxy in front of "
                             "the bot, whose X-Forwarded-For gives the visitor's IP "
                             "(default: this machine only)")
+    serve.add_argument("--review", action="store_true",
+                       help="keep the conversations for review, as `review: enabled: "
+                            "true` in the config")
+    review = commands.add_parser("review", help="read the conversations kept for review")
+    review.add_argument("config", metavar="CONFIG")
+    review.add_argument("--no-open", action="store_true", help="do not open the browser")
+    review.add_argument("--delete", metavar="ID", help="delete one conversation by its "
+                        "code, or `tutte` for all of them, instead of reading")
     check = commands.add_parser("check", help="ask the model one question, to see "
                                               "if key, model and network work")
     check.add_argument("config", metavar="CONFIG")
@@ -45,6 +56,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "check":
         return _check(args)
 
+    if args.command == "review":
+        return _review(args)
+
     if args.command == "serve":
         try:
             from .server import serve as run
@@ -53,6 +67,9 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         try:
             configs = [load_tenant(c, llm=args.llm, model=args.model) for c in args.configs]
+            if args.review:
+                for config in configs:
+                    config.review.enabled = True
             run(configs, args.host, args.port, demo=args.demo,
                 trusted_proxies=args.trusted_proxies)
         except ConfigError as e:
@@ -71,6 +88,30 @@ def main(argv: list[str] | None = None) -> int:
             print(f"OK    {path} (tenant {config.tenant!r}, "
                   f"{len(config.departments)} departments)")
     return 1 if failed else 0
+
+
+def _review(args: argparse.Namespace) -> int:
+    import webbrowser
+
+    from .review import delete, purge
+    from .review_page import write_page
+
+    try:
+        config = load_tenant(args.config)
+        purge(config)
+        if args.delete:
+            everything = args.delete == "tutte"
+            count = delete(config.tenant, None if everything else args.delete)
+            print(f"Conversazioni cancellate: {count}")
+            return 0 if count or everything else 1
+        path, count = write_page(config)
+    except (ConfigError, OSError) as e:
+        print(f"ERRORE {e}")
+        return 1
+    print(f"Conversazioni salvate: {count}\nPagina: {path}")
+    if not args.no_open:
+        webbrowser.open(path.as_uri())
+    return 0
 
 
 def _check(args: argparse.Namespace) -> int:

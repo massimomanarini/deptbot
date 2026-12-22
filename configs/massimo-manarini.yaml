@@ -50,6 +50,13 @@ server:
   messages_per_day: 500               # in tutto: il tetto alla spesa
   max_open_sessions: 500              # conversazioni aperte insieme
 
+# --- Revisione delle conversazioni (guida, sezione 13) ------------------------
+# Spenta: niente viene salvato. Accesa, conserva le conversazioni per qualche
+# giorno, con i dati personali oscurati, e lo dice al visitatore.
+review:
+  enabled: false
+  retention_days: 30
+
 # --- Telegram (guida, sezione 12) ---------------------------------------------
 # Lo stesso bot anche su Telegram. Si accende solo se la variabile d'ambiente
 # qui sotto contiene il token dato da @BotFather. Il token non va mai scritto qui.

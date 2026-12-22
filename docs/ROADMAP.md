@@ -159,6 +159,15 @@ shared with the web gateway (`gateway.py`, moved out of `server.py`).
 Tests: `tests/test_telegram.py`; the pilot's and the form's dialogues also run
 through the Telegram channel.
 
+### P.12 Review mode
+
+Asked by the project owner on 2026-12-21. ADR 0011, the "optional transcript
+with redaction" of step 5.2: a `review:` section in the tenant config, masked
+conversations in local files with automatic deletion, `deptbot review` to read
+them.
+Tests: `tests/test_review.py`; the pilot's and the form's dialogues run with
+review on and leave no contact data on disk.
+
 ### P.8 Deployment — needs decision (Q2)
 
 Container image, configs and plug-ins mounted or baked in, secrets from the
@@ -377,8 +386,8 @@ Delegable: no.
 
 ### 5.2 Session lifetime, bounded history, redacted logging
 
-Idle expiry, history window, turn log without text, optional transcript with
-redaction.
+Idle expiry, history window, turn log without text. The optional transcript with
+redaction is done (P.12).
 Unit tests for expiry, the window and the redactor.
 Delegable: yes.
 
@@ -461,7 +470,7 @@ store and provider adapters.
 
 ## Critical path
 
-M0 (pilot): `P.1 → P.2 → P.3 → P.4 → P.5 → P.6 → P.7 → P.9 → P.10 → P.11 → P.8`
+M0 (pilot): `P.1 → P.2 → P.3 → P.4 → P.5 → P.6 → P.7 → P.9 → P.10 → P.11 → P.12 → P.8`
 
 M1: `1.1 → 1.2, 1.3 → 1.4 → 2.1 → 2.4 → 2.5 → 3.1 → 3.2 → 3.4 → 6.1 → 6.2 → 6.3 → 5.2 → 7.1 → 7.2`
 

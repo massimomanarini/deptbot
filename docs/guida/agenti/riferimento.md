@@ -40,6 +40,7 @@ Regole generali:
 | `departments` | `[]` | i reparti |
 | `server` | vedi sotto | widget, siti autorizzati, limiti |
 | `telegram` | `null` | lo stesso bot anche su Telegram; senza, spento |
+| `review` | vedi sotto | conversazioni conservate per qualche giorno; di base spento |
 
 `components.llm` può essere `openai_compatible`, `claude` o `default` (il
 modello finto, usato anche quando `llm` non è indicato). `components.vector_store` può
@@ -276,6 +277,27 @@ tentativo. Il triage riceve tutta la conversazione conservata
   gli abusi valgono i limiti.
 - Un visitatore è un indirizzo IP. Dietro un proxy serve `--trusted-proxies`.
 - `messages_per_minute` sotto 8 può bloccare chi compila un form.
+
+## Revisione: `review`
+
+Come si usa: [guida pratica, sezione 13](../README.md#13-rileggere-le-conversazioni).
+
+<!-- model: review -->
+| Chiave | Predefinito | Significato |
+|---|---|---|
+| `enabled` | `false` | salva le conversazioni di sito e Telegram |
+| `retention_days` | `30` | giorni dall'ultimo messaggio, da 1 a 90; poi si cancellano |
+| `notice` | `"Per migliorare il servizio, questa conversazione viene conservata per un periodo limitato."` | aggiunto al benvenuto quando è accesa; non può essere vuoto |
+
+- `deptbot serve --review` la accende senza modificare il file.
+- I file stanno in `~/.deptbot/revisione` o nella cartella indicata da
+  `DEPTBOT_REVIEW_DIR`. Una cartella dentro un progetto git viene rifiutata.
+- Prima di scrivere vengono oscurati i campi dei form (tranne `choice`), quelli
+  di `extract`, email, numeri di almeno 6 cifre, codici fiscali e IBAN. Un
+  plugin che raccoglie dati personali deve dichiararli in `extract`. Un nome
+  scritto in una frase qualsiasi **può restare leggibile**.
+- **Non accenderla per un cliente senza una decisione esplicita**: l'informativa
+  privacy deve dirlo.
 
 ## Telegram: `telegram`
 

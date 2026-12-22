@@ -107,6 +107,14 @@ outputs:
       retries: 2            # network errors and 5xx only
 ```
 
+### Reviewing conversations: `review:`
+
+Off by default. With `review: {enabled: true, retention_days: 30}`, or
+`deptbot serve CONFIG --review`, conversations are kept in a local folder with
+collected data, emails and long numbers masked, and deleted when they expire.
+`deptbot review CONFIG` opens them as a local page
+([ADR 0011](docs/adr/0011-review-mode.md)).
+
 ## Extending: register your own components
 
 ```python
