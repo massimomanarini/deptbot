@@ -148,6 +148,7 @@ def test_override_replaces_provider_and_its_options():
 
 def test_whole_turn_on_claude(api):
     cfg = load_tenant(FAQ_BOT, llm="claude")
+    cfg.department("chi_sono").options["reply"] = "fixed"  # the example composes them
     api.say({"department": "chi_sono", "confidence": 1, "core_data": None})
     api.say({"entry": 1})
     reply = bootstrap(cfg).handle("chi è?", Session("s", cfg.tenant))

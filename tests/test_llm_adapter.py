@@ -154,6 +154,7 @@ class PickLLM:
 def faq_handler(llm):
     cfg = load_tenant(str(ROOT / "configs" / "siti-veloci.yaml"))
     cfg.components["llm"], cfg.llm_options = "default", {}
+    cfg.department("faq").options["reply"] = "fixed"  # the example composes them
     orch = bootstrap(cfg)
     handler = orch.handler_for(cfg.department("faq"))
     handler.llm = llm

@@ -169,6 +169,8 @@ departments:
       - "in quanto tempo è pronto?"
     options:
       match: llm
+      reply: composed
+      instructions: "Parli a nome dell'agenzia, dando del tu, con tono cordiale."
       faq:
         - question: "Quanto costa un sito? (prezzo, prezzi, listino)"
           answer: "Bronze 299 €, Silver 399 €, Gold 599 €. L'hosting è a parte."
@@ -178,8 +180,8 @@ departments:
 
 - `description` ed `examples` servono al bot per capire **quando** una
   domanda è una FAQ. Scrivi esempi come li scriverebbe un cliente.
-- `answer` è il testo che il bot risponde **parola per parola**. Il modello
-  sceglie quale risposta dare, ma non inventa prezzi o promesse.
+- `answer` contiene i fatti da dire. Come vengono detti dipende da `reply`,
+  spiegato qui sotto.
 - Nella `question` puoi aggiungere tra parentesi altre parole con cui la gente
   fa la stessa domanda: aiutano a trovarla.
 - `match: llm` fa scegliere la risposta al modello, che capisce anche domande
@@ -187,6 +189,29 @@ departments:
   parole chiave.
 - Se nessuna risposta va bene, il bot prova un altro reparto. Se nessuno
   risponde, usa `out_of_scope_reply`.
+
+### Risposte fisse o adattate a chi scrive
+
+| `reply` | Cosa legge il visitatore | Quando usarlo |
+|---|---|---|
+| `fixed` (se non scrivi niente) | il testo di `answer`, **parola per parola** | manuali, istruzioni, condizioni, testi legali |
+| `composed` | una risposta scritta dal modello sul suo caso, con i fatti delle tue `answer` | sito di un'azienda o di un professionista |
+
+Con `composed`, se uno scrive "ho un ristorante, quale mi consigli?", il bot può
+indicare il pacchetto adatto e dire perché, invece di ripetere il listino. Tiene
+conto anche di quello che è stato detto prima. Vuole `match: llm`.
+
+In `instructions` scrivi come deve parlare: a nome di chi, tu o lei, cosa
+evitare. Prezzi, tempi e servizi vanno invece sempre nelle `answer`.
+
+**Quanto ci si può fidare.** Prima di inviare la risposta, il programma controlla
+che ogni cifra, prezzo, percentuale, link ed email sia nelle `answer` usate. Se
+ne trova uno inventato, invia il tuo testo originale. Non può però accorgersi di
+una promessa fatta senza numeri, come "è gratis", o di un prezzo vero attribuito
+al pacchetto sbagliato: il modello ha l'ordine di non farlo, ma può sbagliare. Per
+questo prova bene il bot e, dove conta la lettera esatta, usa un reparto con
+`fixed`. Con la [revisione](#13-rileggere-le-conversazioni) puoi controllare cosa
+ha risposto davvero.
 
 ### Un bot di sole FAQ, con più reparti
 
@@ -204,7 +229,8 @@ deptbot serve configs/massimo-manarini.yaml --demo
 e apri `http://127.0.0.1:8000/demo/massimo-manarini`.
 
 Le risposte di questo esempio riassumono i testi pubblici del sito
-massimomanarini.com, senza aggiungere nulla. Per le domande a cui il sito non
+massimomanarini.com, senza aggiungere nulla. Il bot le adatta alla domanda
+(`reply: composed`). Per le domande a cui il sito non
 risponde, il bot rimanda alla pagina dei contatti invece di inventare. Se il
 sito cambia, va aggiornato anche il file.
 

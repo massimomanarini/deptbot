@@ -28,8 +28,8 @@ limit_reply: >-
   https://massimomanarini.com/#contatti
 # --- Il modello linguistico (LLM) -------------------------------------------
 # Come nel primo esempio: Mistral (UE), chiave in MISTRAL_API_KEY, mai qui.
-# Il modello sceglie solo QUALE risposta dare; il testo resta quello scritto
-# sotto, parola per parola. I test usano un modello finto.
+# Il modello formula le risposte sul caso di chi scrive (`reply: composed`),
+# usando solo i fatti scritti sotto. I test usano un modello finto.
 components:
   llm: openai_compatible
 llm_options:
@@ -79,6 +79,10 @@ departments:
       - "come lo contatto?"
     options:
       match: llm
+      reply: composed
+      instructions: >-
+        Parli del lavoro di Massimo Manarini in terza persona, dando del tu a chi
+        scrive, con tono professionale e cordiale.
       faq:
         - question: "Chi è Massimo Manarini e di cosa si occupa? (presentazione, lavoro, servizi)"
           answer: >-
@@ -151,6 +155,13 @@ departments:
       - "dove stanno i server?"
     options:
       match: llm
+      reply: composed
+      instructions: >-
+        Parli del lavoro di Massimo Manarini in terza persona, dando del tu a chi
+        scrive, con tono professionale e cordiale.
+        Se il visitatore descrive la sua azienda o un problema, collega la risposta
+        al suo caso. Non promettere risultati, tempi o costi: per quelli rimanda a
+        un contatto diretto con Massimo Manarini.
       faq:
         - question: "Sviluppa software su misura in Python per le aziende? (programmi, gestionali, machine learning, reti neurali)"
           answer: >-
@@ -242,6 +253,14 @@ departments:
       - "posso sottoscrivere una polizza online?"
     options:
       match: llm
+      reply: composed
+      instructions: >-
+        Parli del lavoro di Massimo Manarini in terza persona, dando del tu a chi
+        scrive, con tono professionale e cordiale.
+        Dai solo informazioni: non consigliare se stipulare, cambiare o disdire una
+        polizza e non dire che un rischio è coperto. Per il caso personale rimanda a
+        un contatto diretto con Massimo Manarini. Sui reclami riporta sempre tutti i
+        passaggi e i termini.
       faq:
         - question: "Massimo Manarini è un broker assicurativo? (intermediario, RUI, Magellano, IVASS)"
           answer: >-

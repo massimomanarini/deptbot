@@ -129,7 +129,10 @@ TRIAGE -> REPARTO (sticky) --exit phrase--> TRIAGE
 
 ### S1 — FAQ bot (simple client)
 Config: one `faq` department, `sticky: false`. No LLM needed at all if
-the FAQ match is keyword-based; add an LLM for fuzzy matching later.
+the FAQ match is keyword-based; `match: llm` lets the model pick the entry.
+`reply: fixed` sends the entry as written (a manual); `reply: composed` lets the
+model fit the reply to the visitor, from the entries only, with figures and
+addresses checked in code (a company or a professional, ADR 0012).
 
 ### S2 — Order support (business client)
 Config: `custom` handler, `sticky: true`, `extract: [order_id, email]`.
